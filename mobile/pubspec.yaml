@@ -1,0 +1,60 @@
+name: aiphoto
+description: AI product photos for small sellers in Ethiopia.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.6
+  image_picker: ^1.2.4
+  flutter_image_compress: ^2.5.1
+  google_mlkit_subject_segmentation: ^0.3.2
+  gal: ^3.0.1
+  share_plus: ^13.3.1
+  uuid: ^4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  fonts:
+    - family: NotoSansEthiopic
+      fonts:
+        - asset: assets/fonts/NotoSansEthiopic-Regular.ttf
+        - asset: assets/fonts/NotoSansEthiopic-Bold.ttf
+          weight: 700
+    - family: NotoSerifEthiopic
+      fonts:
+        - asset: assets/fonts/NotoSerifEthiopic-Regular.ttf
+        - asset: assets/fonts/NotoSerifEthiopic-Bold.ttf
+          weight: 700
+    - family: AbyssinicaSIL
+      fonts:
+        - asset: assets/fonts/AbyssinicaSIL-Regular.ttf
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: BebasNeue
+      fonts:
+        - asset: assets/fonts/BebasNeue-Regular.ttf
