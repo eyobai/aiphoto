@@ -101,6 +101,22 @@ The upload includes `.htaccess`: HTTPS redirect, page links that survive a reloa
 for hashed files and fonts. The page's Content-Security-Policy only allows your API and your storage, which is why
 `VITE_STORAGE_ORIGIN` must be exact.
 
+### Without GitHub Actions (manual upload)
+
+If Actions cannot run (for example GitHub billing is not set up), build on your computer and upload by hand, as
+for LeyuBid. In PowerShell, in the `web` folder:
+
+```powershell
+npm ci
+$env:VITE_API_BASE_URL="https://api.example.com"
+$env:VITE_STORAGE_ORIGIN="https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
+npm run check
+```
+
+`npm run check` ends with the production build in `web\dist`. Zip the **contents** of `dist` (including the hidden
+`.htaccess`), upload the zip to the site's folder in cPanel's File Manager and extract it there, replacing the old
+files (keep `.well-known`).
+
 ## 9. Daily jobs (crontab -e on the server)
 
 ```cron
