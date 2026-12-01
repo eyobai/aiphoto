@@ -1,0 +1,111 @@
+# AI Photo
+
+AI product photos for small sellers in Ethiopia (Telegram, TikTok, Instagram, Facebook). The product's own
+pixels are never changed by AI: the product is cut out, only the background is generated, and the original
+cut-out is composited on top.
+
+| Folder                | What                                                                       |
+| --------------------- | -------------------------------------------------------------------------- |
+| `backend/`            | Python FastAPI API + Celery workers                                        |
+| `backend/ai_gateway/` | The only module that calls external AI providers (step 2)                  |
+| `mobile/`             | Flutter app, Android first (step 4)                                        |
+
+## Status
+
+| Step | What                                            | State |
+| ---- | ----------------------------------------------- | ----- |
+| 1    | Backend skeleton, docker-compose, DB models     | done  |
+| 2    | AI gateway (mocks, then real providers)         |       |
+| 3    | Compositing pipeline + CLI                      |       |
+| 4    | Flutter app: capture → cut-out → background → text → export |  |
+| 5    | Templates, batch mode, brand kit                |       |
+
+Not in the MVP for now: phone sign-in (each install gets an anonymous device account) and payments
+(credits are granted, not bought). The schema already allows both to be added without migrations of
+existing data: `users.phone` is nullable and the credit ledger has a `topup` kind.
+
+## Run locally
+
+Needs Docker and [uv](https://docs.astral.sh/uv/) (Python 3.12+).
+
+```bash
+cp .env.example .env
+cp .env.example backend/.env
+docker compose up -d postgres redis minio minio-init
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+- API docs: http://localhost:8000/docs
+- Health: `GET /health` (process up), `GET /health/ready` (database, Redis, storage)
+- MinIO console: http://localhost:9001 (minioadmin / minioadmin)
+
+Everything in Docker: `docker compose --profile app up -d --build`.
+
+When testing on a real phone, set `S3_PUBLIC_ENDPOINT_URL` to your computer's LAN address
+(e.g. `http://192.168.1.20:9000`) so presigned URLs work from the phone.
+
+> MinIO no longer publishes community images to Docker Hub; the compose file uses the last
+> `quay.io/minio/minio` release. Any S3-compatible store works (set `S3_ENDPOINT_URL`).
+
+## Tests
+
+```bash
+cd backend
+uv run pytest          # needs Postgres, Redis and S3 from docker compose
+uv run ruff check . && uv run ruff format --check .
+```
+
+Tests build their own database (`aiphoto_test`, override with `TEST_DATABASE_URL`) from the Alembic
+migrations, so the migrations are tested too. Redis tests use database 15.
+
+## API (so far)
+
+All under `/api/v1`. Authenticated calls send `Authorization: Bearer <device token>`.
+
+| Method | Path                       | Purpose                                                                 |
+| ------ | -------------------------- | ----------------------------------------------------------------------- |
+| POST   | `/devices`                 | New install → anonymous account, token (shown once), starter credits    |
+| GET    | `/me`                      | Plan, locale, credit balance                                            |
+| GET    | `/credits`                 | Balance + ledger, newest first (`before_id` cursor)                     |
+| POST   | `/uploads`                 | Asset id + presigned PUT URL (max 8 MB, JPEG/PNG/WebP)                  |
+| POST   | `/uploads/{id}/url`        | Fresh PUT URL if the old one expired mid-retry                          |
+| POST   | `/uploads/{id}/complete`   | Server checks the bytes are a real image, records size/hash, marks ready |
+| GET    | `/assets/{id}`             | Asset metadata + presigned GET URL                                      |
+
+## Data model
+
+| Table           | Notes                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| `users`         | Anonymous for now; `plan` free/pro (pro = no watermark)                                        |
+| `device_tokens` | Only the SHA-256 of each token is stored                                                       |
+| `brand_kits`    | Shop name, logo, colours, Telegram handle, phone, auto-apply                                   |
+| `assets`        | Every stored file (original, cutout, mask, background, logo, export, thumbnail); originals expire after 30 days |
+| `projects`      | Saved editor documents (layer JSON)                                                            |
+| `templates`     | Layer JSON, names in en/am, `revision` from a sequence so the app can sync "changed since N"   |
+| `jobs`, `batch_items` | Queued work with progress; idempotency key per user                                     |
+| `ai_calls`      | One row per provider attempt: provider, model, latency, cost in USD, user                      |
+| `ai_cache`      | Result cache by hash of (operation, input image, prompt, settings, model)                       |
+| `credit_ledger` | Append-only. See below                                                                         |
+
+### Credit ledger
+
+Every grant, spend, refund and adjustment is a row; nothing is updated or deleted. Each write locks the
+user's row first, so `balance_after` is an exact running total and the balance is the latest row.
+The database itself enforces `balance_after >= 0`, `delta <> 0` and that the sign matches the kind.
+Every write has an idempotency key (unique per user), so a retried request never charges twice.
+An AI scene will spend credits *before* the paid call and get an automatic refund row if every provider fails.
+
+## Cost per operation
+
+Filled in properly in step 2 once checked against live API calls. Current list prices (Dec 2026):
+
+| Operation                         | Provider                     | Est. cost (USD) | Credits |
+| --------------------------------- | ---------------------------- | --------------- | ------- |
+| Cut-out on phone                  | ML Kit / Apple Vision        | 0               | free    |
+| Cut-out on server (fallback)      | Replicate BiRefNet           | ~0.001–0.003    | free    |
+| AI scene, 1K                      | Gemini `gemini-nano-banana-2.1` | ~0.034–0.045 | 1       |
+| AI scene, fallback                | fal FLUX.1 Kontext Pro       | 0.04            | 1       |
+| Composite, text, export, batch render | own server               | ~0              | free    |
