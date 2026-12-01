@@ -76,3 +76,25 @@ def put_bytes(key: str, data: bytes, content_type: str) -> None:
 def get_bytes(key: str) -> bytes:
     obj = internal_client().get_object(Bucket=get_settings().s3_bucket, Key=key)
     return obj["Body"].read()
+
+
+def delete(key: str) -> None:
+    internal_client().delete_object(Bucket=get_settings().s3_bucket, Key=key)
+
+
+def set_browser_cors(origins: list[str]) -> None:
+    """Browsers upload straight to storage (presigned PUT) and download results: allow the site's origins."""
+    internal_client().put_bucket_cors(
+        Bucket=get_settings().s3_bucket,
+        CORSConfiguration={
+            "CORSRules": [
+                {
+                    "AllowedOrigins": origins,
+                    "AllowedMethods": ["GET", "PUT", "HEAD"],
+                    "AllowedHeaders": ["Content-Type"],
+                    "ExposeHeaders": ["ETag"],
+                    "MaxAgeSeconds": 3600,
+                }
+            ]
+        },
+    )

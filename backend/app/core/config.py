@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,6 +53,35 @@ class Settings(BaseSettings):
     ai_scene_rate_limit_per_hour: int = 30
     ai_cutout_rate_limit_per_hour: int = 60
     ai_use_mock_providers: bool = True
+    # Production refuses mock AI providers unless this is set (e.g. a staging server without AI keys).
+    allow_mock_ai_in_production: bool = False
+
+    @model_validator(mode="after")
+    def _production_checks(self) -> "Settings":
+        """Refuse to start in production with settings that are unsafe or would silently not work."""
+        if self.env != "production":
+            return self
+        problems = []
+        if len(self.admin_token.get_secret_value()) < 24:
+            problems.append("ADMIN_TOKEN must be at least 24 characters (openssl rand -hex 24)")
+        if not self.s3_access_key.get_secret_value() or not self.s3_secret_key.get_secret_value():
+            problems.append("S3_ACCESS_KEY and S3_SECRET_KEY are required")
+        if not self.s3_endpoint_url or not self.s3_endpoint_url.startswith("https://"):
+            problems.append("S3_ENDPOINT_URL must be an https:// address (e.g. Cloudflare R2)")
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        if not origins or any(not o.startswith("https://") for o in origins):
+            problems.append("CORS_ORIGINS must list the site's https:// addresses")
+        if self.ai_use_mock_providers and not self.allow_mock_ai_in_production:
+            problems.append(
+                "AI_USE_MOCK_PROVIDERS=true in production (set ALLOW_MOCK_AI_IN_PRODUCTION=true on staging)"
+            )
+        if not self.ai_use_mock_providers and not self.gemini_api_key.get_secret_value():
+            problems.append("GEMINI_API_KEY is required for AI scenes, the video director and voice-overs")
+        if "aiphoto:aiphoto@" in self.database_url:
+            problems.append("DATABASE_URL uses the development password")
+        if problems:
+            raise ValueError("unsafe production settings:\n  - " + "\n  - ".join(problems))
+        return self
 
 
 @lru_cache

@@ -19,3 +19,6 @@ mobile/android/key.properties
 .idea/
 .vscode/
 dump.rdb
+
+# Production secrets
+deploy/.env.production

@@ -20,10 +20,17 @@ cut-out is composited on top.
 | 3    | Compositing pipeline + CLI                      | done  |
 | 4    | Web app: photo → cut-out → touch-up → background → text → export | done |
 | 5    | Templates, batch mode, brand kit                | done  |
+| -    | Video ads (Tier 1, product-safe)                | done  |
+| -    | Deployment (Droplet + R2 + cPanel), CI          | done (not yet run on a real server) |
 
 Not in the MVP for now: phone sign-in (each install gets an anonymous device account) and payments
 (credits are granted, not bought). The schema already allows both to be added without migrations of
 existing data: `users.phone` is nullable and the credit ledger has a `topup` kind.
+
+## Deploying
+
+Production setup (DigitalOcean Droplet + Cloudflare R2 + cPanel, like LeyuBid), CI and daily jobs:
+[deploy/README.md](deploy/README.md).
 
 ## Run locally
 

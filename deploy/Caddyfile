@@ -1,0 +1,18 @@
+# HTTPS for the API. Caddy gets and renews the certificate from Let's Encrypt by itself; the domain's DNS must
+# point at this server and ports 80 and 443 must be open.
+{$API_DOMAIN} {
+	encode gzip
+	# Photos and videos go straight between the browser and storage; API requests are small JSON.
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy api:8000 {
+		# The visitor's own address, not one a client tries to pass in: limits are counted per address.
+		header_up X-Forwarded-For {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

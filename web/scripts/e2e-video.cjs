@@ -46,7 +46,7 @@ const step = (m) => console.log(`- ${m}`);
   await page.getByLabel('What is the product?').fill(`የወይራ ዘይት ${Date.now() % 100000}`);
   await page.getByLabel('Who is it for?').fill('የቤት እመቤቶች');
   await page.getByRole('button', { name: 'Festive' }).click();
-  await page.getByLabel('Offer (optional)').fill('15% ቅናሽ');
+  await page.getByLabel('Offer (optional)').fill(`${10 + (Date.now() % 40)}% ቅናሽ`); // unique, see above
   await page.getByLabel('Price (birr)').fill('1500');
   await page.getByRole('button', { name: 'Get 3 ideas' }).click();
   await page

@@ -1,0 +1,85 @@
+# Tests on every push and pull request: backend (with PostgreSQL, Redis and an S3 emulator), the web app's full
+# check, and a build of the production Docker image.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: aiphoto
+          POSTGRES_PASSWORD: aiphoto
+          POSTGRES_DB: aiphoto
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aiphoto" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      S3_ENDPOINT_URL: http://localhost:9000
+      S3_ACCESS_KEY: test
+      S3_SECRET_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages (FFmpeg for video, raqm for Amharic text layout)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libraqm0
+      - name: Python dependencies
+        run: |
+          pip install uv==0.9.7
+          uv sync --frozen
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: S3 emulator
+        run: |
+          nohup uv run moto_server -p 9000 > /tmp/moto.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null localhost:9000 && break; sleep 1; done
+      - name: Migrations apply cleanly and match the models
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Tests
+        run: uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Typecheck, lint, format, translations, tests, build
+        run: npm run check
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image
+        run: docker build -t aiphoto-api:ci backend
+      - name: The image starts and has its tools
+        run: |
+          docker run --rm aiphoto-api:ci sh -c "ffmpeg -version | head -1 && python -c 'from PIL import features; assert features.check(\"raqm\")' && alembic --help >/dev/null && echo ok"

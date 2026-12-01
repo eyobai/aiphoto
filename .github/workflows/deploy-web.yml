@@ -1,0 +1,64 @@
+# Builds the web app on every push to main that touches web/ and uploads it to cPanel over FTPS.
+#
+# Set up once in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   FTP_SERVER   (e.g. ftp.example.com)
+#              FTP_USERNAME (an FTP account whose folder is the site's document root)
+#              FTP_PASSWORD
+#   Variables: VITE_API_BASE_URL   (e.g. https://api.example.com)
+#              VITE_STORAGE_ORIGIN (the storage endpoint, e.g. https://<account>.r2.cloudflarestorage.com)
+#              FTP_SERVER_DIR      (optional; defaults to ./ — the FTP account's own folder)
+name: Deploy web to cPanel
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/deploy-web.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      VITE_STORAGE_ORIGIN: ${{ vars.VITE_STORAGE_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Settings are present
+        run: |
+          test -n "$VITE_API_BASE_URL" || { echo "Set the VITE_API_BASE_URL variable"; exit 1; }
+          test -n "$VITE_STORAGE_ORIGIN" || { echo "Set the VITE_STORAGE_ORIGIN variable"; exit 1; }
+      - run: npm ci
+      # Nothing is uploaded unless every check and the build pass.
+      - name: Check and build
+        run: npm run check
+      - name: The build points at the live API and storage
+        run: |
+          grep -q "${VITE_STORAGE_ORIGIN#https://}" dist/index.html
+          grep -rq "${VITE_API_BASE_URL#https://}" dist/assets
+      - name: Upload to cPanel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./web/dist/
+          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .well-known/**
+            cgi-bin/**

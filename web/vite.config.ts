@@ -16,6 +16,8 @@ function contentSecurityPolicy(apiBaseUrl: string, storageOrigin: string): Plugi
     "style-src 'self'",
     "font-src 'self'",
     `img-src 'self' blob: data: ${storageOrigin}`.trim(),
+    // The finished video ad plays straight from storage.
+    `media-src 'self' blob: ${storageOrigin}`.trim(),
     `connect-src 'self' ${api} ${storageOrigin}`.trim(),
     "object-src 'none'",
     "base-uri 'self'",
