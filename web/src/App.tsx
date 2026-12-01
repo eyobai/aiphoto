@@ -8,6 +8,7 @@ import { EditorPage } from './pages/EditorPage';
 import { ExportPage } from './pages/ExportPage';
 import { HomePage } from './pages/HomePage';
 import { TemplatesPage } from './pages/TemplatesPage';
+import { VideoPage } from './pages/VideoPage';
 import { queryClient } from './queryClient';
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
           <Route path="/templates" element={<TemplatesPage />} />
           <Route path="/batch" element={<BatchPage />} />
           <Route path="/brand" element={<BrandPage />} />
+          <Route path="/video" element={<VideoPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </LanguageProvider>

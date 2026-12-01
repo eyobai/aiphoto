@@ -31,7 +31,8 @@ export function HomePage() {
           )}
         </p>
       </section>
-      <nav className="mb-5 grid grid-cols-3 gap-2" aria-label={t('More')}>
+      <nav className="mb-5 grid grid-cols-4 gap-2" aria-label={t('More')}>
+        <HomeLink to="/video" icon="🎬" label={t('Video ad')} />
         <HomeLink to="/templates" icon="🗂️" label={t('Templates')} />
         <HomeLink to="/batch" icon="🧺" label={t('Batch (up to 20)')} />
         <HomeLink to="/brand" icon="🏷️" label={t('Brand kit')} />

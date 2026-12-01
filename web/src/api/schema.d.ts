@@ -341,10 +341,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/videos/director": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Director
+         * @description Three ad angles for the seller's answers. Free; rate limited; falls back to built-in rules.
+         */
+        post: operations["director_api_v1_videos_director_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Video */
+        post: operations["create_video_api_v1_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Video */
+        get: operations["get_video_api_v1_videos__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Angle */
+        Angle: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "showcase" | "offer" | "story";
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            storyboard: components["schemas"]["Storyboard"];
+        };
         /** AssetOut */
         AssetOut: {
             /** Asset Id */
@@ -463,6 +535,70 @@ export interface components {
             /** Height */
             height: number | null;
         };
+        /** Brief */
+        Brief: {
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Audience
+             * @default
+             */
+            audience: string;
+            /**
+             * Vibe
+             * @default energetic
+             * @enum {string}
+             */
+            vibe: "energetic" | "calm" | "luxury" | "festive";
+            /**
+             * Offer
+             * @default
+             */
+            offer: string;
+            /**
+             * Price
+             * @default
+             */
+            price: string;
+            /**
+             * Language
+             * @default am
+             * @enum {string}
+             */
+            language: "am" | "en";
+            /**
+             * Aspect
+             * @default 9:16
+             * @enum {string}
+             */
+            aspect: "9:16" | "16:9" | "1:1" | "4:5";
+            /**
+             * Duration
+             * @default 8
+             * @enum {integer}
+             */
+            duration: 5 | 8 | 10;
+            /**
+             * Photo Count
+             * @default 1
+             */
+            photo_count: number;
+            /**
+             * Use Ai Background
+             * @default true
+             */
+            use_ai_background: boolean;
+            /**
+             * Voiceover
+             * @default true
+             */
+            voiceover: boolean;
+            /** Accent */
+            accent?: string | null;
+        };
         /** CreditsOut */
         CreditsOut: {
             /** Balance */
@@ -505,6 +641,17 @@ export interface components {
             /** Credits */
             credits: number;
         };
+        /** DirectorOut */
+        DirectorOut: {
+            /** Angles */
+            angles: components["schemas"]["Angle"][];
+            /** Source */
+            source: string;
+            /** Credits Per Scene */
+            credits_per_scene: number;
+            /** Credits Per Voice */
+            credits_per_voice: number;
+        };
         /** Document */
         Document: {
             /**
@@ -525,6 +672,24 @@ export interface components {
             defaults?: {
                 [key: string]: string;
             };
+        };
+        /** EndCard */
+        EndCard: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Price
+             * @default
+             */
+            price: string;
+            /**
+             * Cta
+             * @default
+             */
+            cta: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -732,6 +897,41 @@ export interface components {
              */
             seed: number;
         };
+        /** Shot */
+        Shot: {
+            /**
+             * Photo
+             * @default 0
+             */
+            photo: number;
+            /**
+             * Motion
+             * @default push_in
+             * @enum {string}
+             */
+            motion: "push_in" | "pull_out" | "pan_left" | "pan_right" | "rise" | "spin_in" | "float";
+            /**
+             * Seconds
+             * @default 2.5
+             */
+            seconds: number;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Subline
+             * @default
+             */
+            subline: string;
+            /**
+             * Text Position
+             * @default top
+             * @enum {string}
+             */
+            text_position: "top" | "bottom";
+        };
         /** SolidBackground */
         SolidBackground: {
             /**
@@ -741,6 +941,45 @@ export interface components {
             type: "solid";
             /** Colors */
             colors: string[];
+        };
+        /** Storyboard */
+        Storyboard: {
+            /**
+             * Aspect
+             * @default 9:16
+             * @enum {string}
+             */
+            aspect: "9:16" | "16:9" | "1:1" | "4:5";
+            /**
+             * Duration
+             * @default 8
+             * @enum {integer}
+             */
+            duration: 5 | 8 | 10;
+            /** Background */
+            background: components["schemas"]["SolidBackground"] | components["schemas"]["LinearBackground"] | components["schemas"]["RadialBackground"] | components["schemas"]["SceneBackground"];
+            /** Shots */
+            shots: components["schemas"]["Shot"][];
+            /**
+             * @default {
+             *       "enabled": true,
+             *       "price": "",
+             *       "cta": ""
+             *     }
+             */
+            end_card: components["schemas"]["EndCard"];
+            voiceover?: components["schemas"]["VoiceOver"] | null;
+            /**
+             * Music
+             * @default upbeat
+             * @enum {string}
+             */
+            music: "none" | "upbeat" | "calm" | "festive";
+            /**
+             * Accent
+             * @default #0E7C5A
+             */
+            accent: string;
         };
         /**
          * TemplateIn
@@ -888,6 +1127,50 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VideoIn */
+        VideoIn: {
+            /** Asset Ids */
+            asset_ids: string[];
+            storyboard: components["schemas"]["Storyboard"];
+        };
+        /** VideoOut */
+        VideoOut: {
+            /** Job Id */
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Progress */
+            progress: number;
+            /** Error */
+            error: string | null;
+            /** Credits Needed */
+            credits_needed: number;
+            /** Video Url */
+            video_url: string | null;
+            /** Poster Url */
+            poster_url: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** VoiceOver */
+        VoiceOver: {
+            /** Text */
+            text: string;
+            /**
+             * Voice
+             * @default female
+             * @enum {string}
+             */
+            voice: "female" | "male";
+            /**
+             * Language
+             * @default am
+             * @enum {string}
+             */
+            language: "am" | "en";
         };
     };
     responses: never;
@@ -1552,6 +1835,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    director_api_v1_videos_director_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Brief"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_video_api_v1_videos_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_video_api_v1_videos__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"];
                 };
             };
             /** @description Validation Error */

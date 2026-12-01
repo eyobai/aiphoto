@@ -44,3 +44,8 @@ body {
     10px -10px,
     -10px 0;
 }
+
+/* Form fields on the video page. */
+@utility input {
+  @apply rounded-lg border border-black/15 bg-white px-3 py-2;
+}

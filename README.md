@@ -149,6 +149,37 @@ Ge'ez), and text over an AI scene gets a soft contrasting halo, in both the serv
 
 `node web/scripts/e2e-step5.cjs <photos-dir> <logo.png> <out-dir>` runs brand kit → template → batch in a browser.
 
+## Video ads (`backend/app/video/`, web page `/video`)
+
+Short product video ads (5, 8 or 10 s; 9:16, 16:9, 1:1, 4:5) made from 1–6 product photos. **The product is never
+generated:** every frame shows the seller's real cut-out (same compositing as photos) with programmed camera
+motion, so labels, logos and colours stay exact.
+
+1. **AI director** (`gemini-3.5-flash-lite`, free for the seller, rate limited, cached): the seller answers a few
+   questions (product, audience, vibe, offer, price, language, shape, length) and gets three storyboards
+   (showcase, offer, story): shots with motion and Amharic/English text, plus a voice-over script. Everything the
+   model returns is validated and repaired; if it fails, built-in rules write the three angles instead.
+2. **Seller edits** each shot (photo, motion, text, position), the script, voice (female/male), music and end card.
+3. **Render** on the `video` Celery queue: optional AI scene background (1 credit) and AI voice-over
+   (`gemini-3.8-flash-lite-tts`, Amharic and English, 1 credit), then frames composited on the server (slow
+   background zoom, product motion with a moving contact shadow, animated text that never covers the product, a
+   brand end card with logo, shop name, price, call to action and contacts, free-plan watermark) and encoded with
+   FFmpeg to H.264/AAC MP4 at 720p (about 300–400 KB for 8–10 s; ~8 s to render). Credits are kept only if the
+   video is delivered.
+
+Music is original and procedural (upbeat, calm, festive), generated in code, so there is nothing to license. To
+use licensed tracks instead, put `upbeat.wav`, `calm.wav`, `festive.wav` (44.1 kHz) in `VIDEO_MUSIC_DIR`.
+
+```bash
+uv run python -m cli.preview_video /tmp/vid photo1.jpg photo2.jpg     # offline sample videos + frame strip
+node web/scripts/e2e-video.cjs photo1.jpg photo2.jpg /tmp/out           # whole flow in a browser
+```
+
+Checked live (Dec 2026): the director writes good Amharic plans and spells numbers out for the voice; Amharic
+text-to-speech works (24 kHz WAV) but should be reviewed by a native speaker; prices are best written in words.
+Gemini clients use the `v1beta` API (the SDK v3 default `v1` rejects speech settings). The per-call USD prices for
+the text and speech models in `ai_gateway/pricing.py` are estimates: Google's pricing page was not reachable.
+
 ## Compositing (`backend/app/compositing/`)
 
 Deterministic, no AI: product cut-out + background → export.
@@ -226,3 +257,7 @@ Filled in properly in step 2 once checked against live API calls. Current list p
 | AI scene, 1K                      | Gemini `gemini-nano-banana-2.1` | ~0.034–0.045 | 1       |
 | AI scene, fallback                | fal FLUX.1 Kontext Pro       | 0.04            | 1       |
 | Composite, text, export, batch render | own server               | ~0              | free    |
+| Video director (storyboards)      | Gemini `gemini-3.5-flash-lite` | ~0.0005 (estimate) | free |
+| Video voice-over                  | Gemini `gemini-3.8-flash-lite-tts` | ~0.002 (estimate) | 1 |
+| Video AI background               | same as an AI scene          | ~0.034–0.045    | 1       |
+| Video render (FFmpeg, ~8 s CPU)   | own server                   | ~0              | free    |

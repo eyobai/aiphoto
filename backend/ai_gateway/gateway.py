@@ -50,7 +50,12 @@ _EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=16, thread_name_pr
 
 
 class Storage:
-    """The two storage calls the gateway needs (app.core.storage in production)."""
+    """The storage calls the gateway needs (app.core.storage in production)."""
+
+    def exists(self, key: str) -> bool:
+        from app.core import storage
+
+        return storage.head(key) is not None
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         from app.core import storage
@@ -442,6 +447,13 @@ class AiGateway:
             if row is None:
                 return None
             entry, asset = row
+            # The stored file can be gone (expired, cleaned up, storage replaced) while the row remains:
+            # then this is a miss, and the stale row is dropped so the result is generated and cached again.
+            if not self._store.exists(asset.storage_key):
+                log.warning("ai cache %s points to missing %s; regenerating", key[:12], asset.storage_key)
+                db.delete(entry)
+                db.commit()
+                return None
             entry.hit_count += 1
             db.add(
                 self._call_row(operation, entry.provider, entry.model, "cache_hit", 0, 0.0, user_id, job_id)

@@ -1140,10 +1140,239 @@
           }
         }
       }
+    },
+    "/api/v1/videos/director": {
+      "post": {
+        "tags": [
+          "video"
+        ],
+        "summary": "Director",
+        "description": "Three ad angles for the seller's answers. Free; rate limited; falls back to built-in rules.",
+        "operationId": "director_api_v1_videos_director_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Brief"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos": {
+      "post": {
+        "tags": [
+          "video"
+        ],
+        "summary": "Create Video",
+        "operationId": "create_video_api_v1_videos_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/{job_id}": {
+      "get": {
+        "tags": [
+          "video"
+        ],
+        "summary": "Get Video",
+        "operationId": "get_video_api_v1_videos__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Angle": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "showcase",
+              "offer",
+              "story"
+            ],
+            "title": "Key"
+          },
+          "title": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
+          },
+          "storyboard": {
+            "$ref": "#/components/schemas/Storyboard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "storyboard"
+        ],
+        "title": "Angle"
+      },
       "AssetOut": {
         "properties": {
           "asset_id": {
@@ -1600,6 +1829,105 @@
         ],
         "title": "BrandLogo"
       },
+      "Brief": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Product",
+            "default": ""
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Audience",
+            "default": ""
+          },
+          "vibe": {
+            "type": "string",
+            "enum": [
+              "energetic",
+              "calm",
+              "luxury",
+              "festive"
+            ],
+            "title": "Vibe",
+            "default": "energetic"
+          },
+          "offer": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Offer",
+            "default": ""
+          },
+          "price": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Price",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "am",
+              "en"
+            ],
+            "title": "Language",
+            "default": "am"
+          },
+          "aspect": {
+            "type": "string",
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1",
+              "4:5"
+            ],
+            "title": "Aspect",
+            "default": "9:16"
+          },
+          "duration": {
+            "type": "integer",
+            "enum": [
+              5,
+              8,
+              10
+            ],
+            "title": "Duration",
+            "default": 8
+          },
+          "photo_count": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Photo Count",
+            "default": 1
+          },
+          "use_ai_background": {
+            "type": "boolean",
+            "title": "Use Ai Background",
+            "default": true
+          },
+          "voiceover": {
+            "type": "boolean",
+            "title": "Voiceover",
+            "default": true
+          },
+          "accent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent"
+          }
+        },
+        "type": "object",
+        "title": "Brief"
+      },
       "CreditsOut": {
         "properties": {
           "balance": {
@@ -1709,6 +2037,37 @@
         ],
         "title": "DeviceRegisterOut"
       },
+      "DirectorOut": {
+        "properties": {
+          "angles": {
+            "items": {
+              "$ref": "#/components/schemas/Angle"
+            },
+            "type": "array",
+            "title": "Angles"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "credits_per_scene": {
+            "type": "integer",
+            "title": "Credits Per Scene"
+          },
+          "credits_per_voice": {
+            "type": "integer",
+            "title": "Credits Per Voice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "angles",
+          "source",
+          "credits_per_scene",
+          "credits_per_voice"
+        ],
+        "title": "DirectorOut"
+      },
       "Document": {
         "properties": {
           "version": {
@@ -1800,6 +2159,30 @@
           "background"
         ],
         "title": "Document"
+      },
+      "EndCard": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "price": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Price",
+            "default": ""
+          },
+          "cta": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Cta",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EndCard"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2319,6 +2702,62 @@
         "type": "object",
         "title": "SceneIn"
       },
+      "Shot": {
+        "properties": {
+          "photo": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Photo",
+            "default": 0
+          },
+          "motion": {
+            "type": "string",
+            "enum": [
+              "push_in",
+              "pull_out",
+              "pan_left",
+              "pan_right",
+              "rise",
+              "spin_in",
+              "float"
+            ],
+            "title": "Motion",
+            "default": "push_in"
+          },
+          "seconds": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.5,
+            "title": "Seconds",
+            "default": 2.5
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Headline",
+            "default": ""
+          },
+          "subline": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Subline",
+            "default": ""
+          },
+          "text_position": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom"
+            ],
+            "title": "Text Position",
+            "default": "top"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Shot"
+      },
       "SolidBackground": {
         "properties": {
           "type": {
@@ -2344,6 +2783,107 @@
           "colors"
         ],
         "title": "SolidBackground"
+      },
+      "Storyboard": {
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1",
+              "4:5"
+            ],
+            "title": "Aspect",
+            "default": "9:16"
+          },
+          "duration": {
+            "type": "integer",
+            "enum": [
+              5,
+              8,
+              10
+            ],
+            "title": "Duration",
+            "default": 8
+          },
+          "background": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SolidBackground"
+              },
+              {
+                "$ref": "#/components/schemas/LinearBackground"
+              },
+              {
+                "$ref": "#/components/schemas/RadialBackground"
+              },
+              {
+                "$ref": "#/components/schemas/SceneBackground"
+              }
+            ],
+            "title": "Background",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "linear": "#/components/schemas/LinearBackground",
+                "radial": "#/components/schemas/RadialBackground",
+                "scene": "#/components/schemas/SceneBackground",
+                "solid": "#/components/schemas/SolidBackground"
+              }
+            }
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/Shot"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Shots"
+          },
+          "end_card": {
+            "$ref": "#/components/schemas/EndCard",
+            "default": {
+              "enabled": true,
+              "price": "",
+              "cta": ""
+            }
+          },
+          "voiceover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceOver"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "music": {
+            "type": "string",
+            "enum": [
+              "none",
+              "upbeat",
+              "calm",
+              "festive"
+            ],
+            "title": "Music",
+            "default": "upbeat"
+          },
+          "accent": {
+            "type": "string",
+            "title": "Accent",
+            "default": "#0E7C5A"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "background",
+          "shots"
+        ],
+        "title": "Storyboard"
       },
       "TemplateIn": {
         "properties": {
@@ -2676,6 +3216,140 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VideoIn": {
+        "properties": {
+          "asset_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Asset Ids"
+          },
+          "storyboard": {
+            "$ref": "#/components/schemas/Storyboard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_ids",
+          "storyboard"
+        ],
+        "title": "VideoIn"
+      },
+      "VideoOut": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "credits_needed": {
+            "type": "integer",
+            "title": "Credits Needed"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Url"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "progress",
+          "error",
+          "credits_needed",
+          "video_url",
+          "poster_url",
+          "result"
+        ],
+        "title": "VideoOut"
+      },
+      "VoiceOver": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ],
+            "title": "Voice",
+            "default": "female"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "am",
+              "en"
+            ],
+            "title": "Language",
+            "default": "am"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "VoiceOver"
       }
     }
   }

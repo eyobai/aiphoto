@@ -30,6 +30,9 @@ class MemoryStore:
     def get_bytes(self, key: str) -> bytes:
         return self.objects[key]
 
+    def exists(self, key: str) -> bool:
+        return key in self.objects
+
 
 @pytest.fixture
 def store() -> MemoryStore:
@@ -336,3 +339,19 @@ def test_cutout_with_no_subject_fails_cleanly(db: Session, store: MemoryStore) -
     Image.new("RGB", (64, 64), "white").save(blank, "PNG")
     with pytest.raises(AllProvidersFailed):
         make_gateway(store).remove_background(user_id=user.id, image=blank.getvalue(), mime_type="image/png")
+
+
+def test_cache_entry_whose_file_is_gone_is_regenerated(db: Session, store: MemoryStore) -> None:
+    """Storage wiped or expired while the cache row stayed: the next request regenerates instead of failing."""
+    user = user_with_credits(db, 0)
+    remover = MockBackgroundRemover()
+    gw = make_gateway(store, removers=[remover])
+    gw.remove_background(user_id=user.id, image=product_photo(), mime_type="image/png")
+    store.objects.clear()
+
+    again = gw.remove_background(user_id=user.id, image=product_photo(), mime_type="image/png")
+
+    assert not again.cache_hit and remover.behaviour.calls == 2
+    assert again.storage_key in store.objects
+    third = gw.remove_background(user_id=user.id, image=product_photo(), mime_type="image/png")
+    assert third.cache_hit  # cached again

@@ -51,7 +51,7 @@ class Brief(BaseModel):
     photo_count: int = Field(default=1, ge=1, le=6)
     use_ai_background: bool = True
     voiceover: bool = True
-    accent: str = "#0E7C5A"
+    accent: str | None = None  # default: the brand kit's main colour, else green
 
 
 class Angle(BaseModel):
@@ -178,7 +178,7 @@ def _storyboard(b: Brief, shots: list[dict], voice: str, scene: object) -> Story
             },
             "voiceover": {"text": voice_text, "language": b.language} if voice_text else None,
             "music": {"energetic": "upbeat", "calm": "calm", "luxury": "calm", "festive": "festive"}[b.vibe],
-            "accent": b.accent,
+            "accent": b.accent or "#0E7C5A",
         }
     )
 

@@ -75,7 +75,7 @@ def video_out(db: Session, job: Job) -> VideoOut:
 def director(brief: Brief, user: User = Depends(current_user), db: Session = Depends(get_db)) -> DirectorOut:
     """Three ad angles for the seller's answers. Free; rate limited; falls back to built-in rules."""
     kit = db.get(BrandKit, user.id)
-    if kit and kit.colors and brief.accent == Brief.model_fields["accent"].default:
+    if brief.accent is None and kit and kit.colors:
         brief = brief.model_copy(update={"accent": kit.colors[0]})
     try:
         angles, source = direct(get_gateway(), user.id, brief)
