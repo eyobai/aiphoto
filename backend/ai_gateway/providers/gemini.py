@@ -38,10 +38,13 @@ class GeminiSceneGenerator:
         from google import genai
         from google.genai import types
 
+        # Keep the client on the instance: google-genai closes its HTTP client when the Client
+        # object is garbage-collected, which can happen mid-call if it is only a temporary.
         # The SDK timeout is in milliseconds.
-        return genai.Client(
+        self._client = genai.Client(
             api_key=self._api_key, http_options=types.HttpOptions(timeout=int(timeout * 1000))
         )
+        return self._client
 
     def estimated_cost_usd(self, request: SceneRequest) -> float:
         return GEMINI_IMAGE_USD[request.size]

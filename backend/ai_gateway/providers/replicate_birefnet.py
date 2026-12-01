@@ -4,6 +4,7 @@ re-upload by the packager cannot change behaviour under us.
 """
 
 import io
+import os
 from typing import Any
 
 import httpx
@@ -35,7 +36,15 @@ class ReplicateBiRefNetRemover:
             return self._client
         import replicate
 
-        return replicate.Client(api_token=self._api_token, timeout=httpx.Timeout(timeout, connect=10.0))
+        # The SDK builds its own transport, which ignores HTTPS_PROXY / SSL_CERT_FILE; pass one that
+        # honours them so it also works behind an egress proxy.
+        proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
+        self._client = replicate.Client(
+            api_token=self._api_token,
+            timeout=httpx.Timeout(timeout, connect=10.0),
+            transport=httpx.HTTPTransport(proxy=proxy, trust_env=True, retries=2),
+        )
+        return self._client
 
     def remove_background(self, image: bytes, mime_type: str, *, timeout: float) -> ProviderImage:
         from replicate.exceptions import ModelError, ReplicateError
@@ -45,7 +54,7 @@ class ReplicateBiRefNetRemover:
         try:
             output = self._get_client(timeout).run(
                 self.model,
-                input={"image": file, "variant": "general"},
+                input={"image": file, "variant": "general", "output_format": "mask"},
                 wait=min(int(timeout), 60),
             )
             data = _read_output(output)

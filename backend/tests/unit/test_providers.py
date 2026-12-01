@@ -213,7 +213,8 @@ def test_replicate_request_and_parsing() -> None:
     assert out.data == cut and out.model == "sprited/birefnet:abc123"
     ref, inp, params = fake.calls[0]
     assert ref == "sprited/birefnet:abc123"
-    assert inp["variant"] == "general" and inp["image"].name == "input.jpeg"
+    assert inp["variant"] == "general" and inp["output_format"] == "mask"
+    assert inp["image"].name == "input.jpeg"
     assert params == {"wait": 30}
 
 
