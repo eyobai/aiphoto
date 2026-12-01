@@ -1,0 +1,53 @@
+/*
+ * Fonts for text on the photos (all SIL Open Font License, see /fonts/LICENSES.md). The family names are the ones
+ * stored in documents and templates, shared with the backend and the Android app. Browsers download a file only
+ * when it is used.
+ */
+@font-face {
+  font-family: 'NotoSansEthiopic';
+  src: url('/fonts/NotoSansEthiopic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NotoSansEthiopic';
+  src: url('/fonts/NotoSansEthiopic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NotoSerifEthiopic';
+  src: url('/fonts/NotoSerifEthiopic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NotoSerifEthiopic';
+  src: url('/fonts/NotoSerifEthiopic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AbyssinicaSIL';
+  src: url('/fonts/AbyssinicaSIL-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NotoSans';
+  src: url('/fonts/NotoSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NotoSans';
+  src: url('/fonts/NotoSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'BebasNeue';
+  src: url('/fonts/BebasNeue-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}

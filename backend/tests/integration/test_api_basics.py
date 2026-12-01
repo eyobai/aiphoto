@@ -119,3 +119,21 @@ def test_upload_size_is_limited(client: TestClient) -> None:
         json={"kind": "original", "content_type": "image/jpeg", "size_bytes": 9 * 1024 * 1024},
     )
     assert r.status_code == 422
+
+
+def test_web_app_origin_passes_cors_and_registers_as_web(client: TestClient) -> None:
+    pre = client.options(
+        "/api/v1/me",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,idempotency-key,content-type",
+        },
+    )
+    assert pre.status_code == 200
+    assert pre.headers["access-control-allow-origin"] == "http://localhost:5173"
+    other = client.options(
+        "/api/v1/me", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"}
+    )
+    assert "access-control-allow-origin" not in other.headers
+    assert client.post("/api/v1/devices", json={"platform": "web"}).status_code == 201

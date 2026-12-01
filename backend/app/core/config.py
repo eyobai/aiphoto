@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     s3_bucket: str = "aiphoto"
     presign_ttl_seconds: int = 900
 
+    # Browser origins allowed to call the API (the web app). Comma-separated.
+    cors_origins: str = "http://localhost:5173"
+
     # Admin token for template management (no staff accounts in the MVP)
     admin_token: SecretStr = SecretStr("")
 

@@ -16,7 +16,7 @@ router = APIRouter(tags=["devices"])
 
 
 class DeviceRegisterIn(BaseModel):
-    platform: Literal["android", "ios"]
+    platform: Literal["android", "ios", "web"]
     app_version: str | None = Field(default=None, max_length=32)
     locale: Literal["am", "en"] = "am"
 

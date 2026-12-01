@@ -8,7 +8,8 @@ cut-out is composited on top.
 | --------------------- | -------------------------------------------------------------------------- |
 | `backend/`            | Python FastAPI API + Celery workers                                        |
 | `backend/ai_gateway/` | The only module that calls external AI providers (step 2)                  |
-| `mobile/`             | Flutter app, Android first (step 4)                                        |
+| `web/`                | Web app: React, TypeScript, Vite, Tailwind (the MVP front end)             |
+| `mobile/`             | Flutter app for Android, paused (analyzer-clean, not yet run on a device)  |
 
 ## Status
 
@@ -17,7 +18,7 @@ cut-out is composited on top.
 | 1    | Backend skeleton, docker-compose, DB models     | done  |
 | 2    | AI gateway (mocks, then real providers)         | done (live calls wait on provider billing) |
 | 3    | Compositing pipeline + CLI                      | done  |
-| 4    | Flutter app: capture → cut-out → background → text → export |  |
+| 4    | Web app: photo → cut-out → touch-up → background → text → export | done |
 | 5    | Templates, batch mode, brand kit                |       |
 
 Not in the MVP for now: phone sign-in (each install gets an anonymous device account) and payments
@@ -74,6 +75,37 @@ All under `/api/v1`. Authenticated calls send `Authorization: Bearer <device tok
 | POST   | `/uploads/{id}/url`        | Fresh PUT URL if the old one expired mid-retry                          |
 | POST   | `/uploads/{id}/complete`   | Server checks the bytes are a real image, records size/hash, marks ready |
 | GET    | `/assets/{id}`             | Asset metadata + presigned GET URL                                      |
+
+## Web app (`web/`)
+
+React 19, TypeScript, Vite, Tailwind, TanStack Query; the API client is typed from the backend's OpenAPI
+document. Built for phone browsers on slow connections: about 110 KB of JavaScript (gzip), fonts loaded only when
+used, photos compressed in the browser to at most 1600 px (~200–400 KB) before upload.
+
+```bash
+cd backend && uv run uvicorn app.main:app --reload                          # API on :8000
+cd backend && uv run celery -A app.workers.celery_app worker -Q default,batch   # AI jobs
+cd web && cp .env.example .env && npm install && npm run dev                # http://localhost:5173
+```
+
+Flow: take or pick a photo → the server cuts the product out (BiRefNet; the browser has no free on-device
+segmenter) → touch-up brush (erase/restore, undo) → editor (1:1, 4:5, 9:16; colours, gradients, AI scenes for
+credits; Amharic/Latin text with labels; logo; drag, pinch and twist to move, resize and rotate; shadow) → export
+at every preset size, rendered in the browser with the same painter as the editor, then download or share
+(Web Share API: Telegram, TikTok… on Android). Free plan exports carry a small watermark.
+
+There is no sign-in yet: the first visit creates an anonymous account and keeps its token in local storage.
+
+| Command                  | What                                                                  |
+| ------------------------ | --------------------------------------------------------------------- |
+| `npm run check`          | Typecheck, lint, format, translation check, tests, build              |
+| `npm run api:types`      | Regenerate `src/api/schema.d.ts` (after `uv run python -m cli.export_openapi ../web/api/openapi.json`) |
+| `npm run i18n:check`     | Every English sentence has Amharic (`src/i18n/am.ts`; needs a native-speaker review) |
+| `node scripts/e2e.cjs photo.jpg out/` | Whole flow in a real browser against a running backend, with screenshots |
+
+Storage must allow the web origin (CORS) for presigned uploads and downloads. MinIO allows all origins by default;
+on AWS S3 or R2 add a bucket CORS rule for `GET` and `PUT` from your site. The API's allowed origins are
+`CORS_ORIGINS`.
 
 ## Compositing (`backend/app/compositing/`)
 

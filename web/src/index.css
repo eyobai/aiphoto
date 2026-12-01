@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/outfit/wght.css';
+/* Ethiopic letters for Amharic UI text: only downloaded when a page shows them (split by unicode-range). */
+@import '@fontsource-variable/noto-sans-ethiopic/wght.css';
+@import './fonts.css';
+
+@theme {
+  --font-sans: 'Outfit Variable', 'Noto Sans Ethiopic Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-500: #0e7c5a;
+  --color-brand-600: #0b6a4c;
+  --color-brand-700: #09573f;
+  --color-gold-400: #f7b801;
+  --color-ink: #161513;
+  --color-cream: #f6f4ef;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-cream text-ink antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Transparent areas of a cut-out. */
+.checkerboard {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
+    linear-gradient(-45deg, #e5e5e5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e5e5 75%),
+    linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0;
+}
