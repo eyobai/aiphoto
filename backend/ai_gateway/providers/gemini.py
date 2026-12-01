@@ -42,7 +42,9 @@ class GeminiSceneGenerator:
         # object is garbage-collected, which can happen mid-call if it is only a temporary.
         # The SDK timeout is in milliseconds.
         self._client = genai.Client(
-            api_key=self._api_key, http_options=types.HttpOptions(timeout=int(timeout * 1000))
+            api_key=self._api_key,
+            # v1beta, as in Google's image-generation examples (the SDK v3 default is "v1").
+            http_options=types.HttpOptions(timeout=int(timeout * 1000), api_version="v1beta"),
         )
         return self._client
 

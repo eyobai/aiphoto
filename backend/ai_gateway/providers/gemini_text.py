@@ -12,7 +12,11 @@ def _client(api_key: str, timeout: float) -> Any:
     from google import genai
     from google.genai import types
 
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout * 1000)))
+    # google-genai v3 defaults to the stable "v1" API, which lacks speech settings (speechConfig): speech
+    # and the JSON-mode text calls use "v1beta", as Google's examples do.
+    return genai.Client(
+        api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout * 1000), api_version="v1beta")
+    )
 
 
 def _call(name: str, fn: Any) -> Any:

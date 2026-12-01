@@ -281,20 +281,32 @@ class VideoRenderer:
             self.plate, m, (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT
         )
 
-    def _floor(self, shot: Shot, sprites: dict) -> float:
-        """Floor line (px) for a shot. With bottom text the product stands higher, so the text fits below."""
+    def _space(self, shot: Shot, sprites: dict) -> tuple[float, float]:
+        """(floor line px, tallest the product may be px) for a shot, keeping it clear of the shot's text.
+
+        Bottom text: the product stands higher so the text fits under it. Top text: the product may not reach
+        up into the text block, so a tall product is shown a little smaller on that shot.
+        """
         floor = self.layout["floor"] * self.H
         items = [sprites[k] for k in ("head", "sub") if k in sprites]
-        if shot.text_position == "bottom" and items:
-            gap = round(self.H * 0.012)
-            total = sum(sp.h for sp in items) + gap * (len(items) - 1)
+        if not items:
+            return floor, floor
+        gap = round(self.H * 0.012)
+        total = sum(sp.h for sp in items) + gap * (len(items) - 1)
+        if shot.text_position == "bottom":
             floor = min(floor, self.layout["bottom"] * self.H + items[-1].h / 2 - total - 2.5 * gap)
-        return floor
+            return floor, floor
+        text_bottom = self.layout["top"] * self.H - items[0].h / 2 + total
+        return floor, floor - text_bottom - 2 * gap
 
-    def _product(self, frame: np.ndarray, prod: dict, p: Pose, floor: float) -> None:
+    def _product(self, frame: np.ndarray, prod: dict, p: Pose, floor: float, max_h: float) -> None:
         if p.alpha <= 0:
             return
         bh_base = prod["h"] / prod["oversample"]
+        # Peak size of the motion must still fit under the text: shrink the whole shot if needed.
+        fit = min(1.0, max(0.3, max_h / (bh_base * 1.08)))
+        if fit < 1.0:
+            p = Pose(dx=p.dx, dy=p.dy, scale=p.scale * fit, rotation=p.rotation, alpha=p.alpha)
         cx = self.W / 2 + p.dx * self.W
         cy = floor - bh_base / 2 + p.dy * self.H
         s = p.scale / prod["oversample"]
@@ -328,7 +340,7 @@ class VideoRenderer:
         gap = round(self.H * 0.012)
         if shot.text_position == "top":
             y = self.layout["top"] * self.H - items[0].h / 2
-        else:  # just under the product's floor line (see _floor), so it never covers the product
+        else:  # just under the product's floor line (see _space), so it never covers the product
             y = floor + gap * 2.5
         for i, sp in enumerate(items):
             start = 0.15 + 0.12 * i
@@ -357,9 +369,9 @@ class VideoRenderer:
             if start <= t < start + seconds:
                 local = t - start
                 sprites = self.texts[self.sb.shots.index(shot)]
-                floor = self._floor(shot, sprites)
+                floor, max_h = self._space(shot, sprites)
                 product = self.products[shot.photo % len(self.products)]
-                self._product(f, product, pose(shot.motion, local, seconds), floor)
+                self._product(f, product, pose(shot.motion, local, seconds), floor, max_h)
                 self._texts(f, sprites, shot, local, seconds, floor)
         if self.end_card and t >= self.end_start:
             self._end_card(f, t)

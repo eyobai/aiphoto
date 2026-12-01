@@ -33,8 +33,6 @@ def run_video_job(self, job_id: str) -> None:
         except GatewayError as e:
             code = "content_rejected" if isinstance(e, AllProvidersFailed) and e.all_rejected else e.code
             job_service.mark_failed(db, job, code)
-        except Exception as e:
+        except Exception:
             log.exception("video %s crashed", job_id)
-            if self.request.retries < self.max_retries:
-                raise self.retry(exc=e) from e
             job_service.mark_failed(db, job, "internal_error")
