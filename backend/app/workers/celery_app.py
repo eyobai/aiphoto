@@ -4,7 +4,7 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-celery_app = Celery("aiphoto", broker=settings.redis_url, backend=None, include=[])
+celery_app = Celery("aiphoto", broker=settings.redis_url, backend=None, include=["app.workers.tasks.ai"])
 celery_app.conf.update(
     task_acks_late=True,  # a job survives a worker crash
     task_reject_on_worker_lost=True,
@@ -13,5 +13,6 @@ celery_app.conf.update(
     task_soft_time_limit=240,
     broker_connection_retry_on_startup=True,
     task_default_queue="default",
-    task_routes={"app.workers.tasks.batch.*": {"queue": "batch"}},
+    task_always_eager=settings.env == "test",
+    task_eager_propagates=True,
 )

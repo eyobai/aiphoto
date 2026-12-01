@@ -1,0 +1,97 @@
+"""Local mock providers for tests and offline development. Deterministic, free, no network.
+
+Behaviour can be scripted per instance (fail N times, always fail, delay, refuse) so gateway
+fallback paths can be tested.
+"""
+
+import hashlib
+import io
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+from PIL import Image
+
+from ai_gateway.errors import ContentRejected, ProviderError
+from ai_gateway.pricing import MOCK_USD
+from ai_gateway.types import ProviderImage, SceneRequest, ratio_value
+
+
+@dataclass
+class MockBehaviour:
+    fail_times: int = 0  # fail this many calls, then succeed
+    always_fail: bool = False
+    reject: bool = False  # simulate a safety refusal
+    delay_seconds: float = 0.0
+    calls: int = field(default=0, init=False)
+
+    def run(self, provider: str, timeout: float) -> None:
+        self.calls += 1
+        if self.delay_seconds:
+            time.sleep(min(self.delay_seconds, timeout + 0.5))
+        if self.reject:
+            raise ContentRejected(provider, "mock safety refusal")
+        if self.always_fail or self.calls <= self.fail_times:
+            raise ProviderError(provider, f"mock failure on call {self.calls}")
+
+
+class MockSceneGenerator:
+    model = "mock-scene-v1"
+
+    def __init__(
+        self,
+        name: str = "mock_scene",
+        behaviour: MockBehaviour | None = None,
+        supported_aspect_ratios: tuple[str, ...] = ("1:1", "3:4", "4:3", "9:16", "16:9", "4:5", "2:3", "3:2"),
+        cost_usd: float = MOCK_USD,
+    ) -> None:
+        self.name = name
+        self.behaviour = behaviour or MockBehaviour()
+        self.supported_aspect_ratios = supported_aspect_ratios
+        self._cost = cost_usd
+
+    def estimated_cost_usd(self, request: SceneRequest) -> float:
+        return self._cost
+
+    def generate_scene(self, request: SceneRequest, *, aspect_ratio: str, timeout: float) -> ProviderImage:
+        self.behaviour.run(self.name, timeout)
+        long_side = 1024 if request.size == "1K" else 2048
+        r = ratio_value(aspect_ratio)
+        w, h = (long_side, round(long_side / r)) if r >= 1 else (round(long_side * r), long_side)
+        # Vertical gradient between two colours derived from prompt + seed.
+        digest = hashlib.sha256(f"{request.prompt}|{request.seed}".encode()).digest()
+        top, bottom = (
+            np.array(list(digest[0:3]), dtype=np.float32),
+            np.array(list(digest[3:6]), dtype=np.float32),
+        )
+        t = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
+        arr = (top * (1 - t) + bottom * t).repeat(w, axis=1).astype(np.uint8)
+        buf = io.BytesIO()
+        Image.fromarray(arr, "RGB").save(buf, "PNG")
+        return ProviderImage(buf.getvalue(), "image/png", self.model, self._cost)
+
+
+class MockBackgroundRemover:
+    """Treats pixels close to the corner colour as background (fine for test images on plain backdrops)."""
+
+    model = "mock-cutout-v1"
+
+    def __init__(self, name: str = "mock_cutout", behaviour: MockBehaviour | None = None) -> None:
+        self.name = name
+        self.behaviour = behaviour or MockBehaviour()
+
+    def estimated_cost_usd(self) -> float:
+        return MOCK_USD
+
+    def remove_background(self, image: bytes, mime_type: str, *, timeout: float) -> ProviderImage:
+        self.behaviour.run(self.name, timeout)
+        img = Image.open(io.BytesIO(image)).convert("RGB")
+        arr = np.asarray(img, dtype=np.int16)
+        corners = np.stack([arr[0, 0], arr[0, -1], arr[-1, 0], arr[-1, -1]]).mean(axis=0)
+        dist = np.abs(arr - corners).sum(axis=2)
+        alpha = np.clip((dist - 30) * 4, 0, 255).astype(np.uint8)
+        out = img.copy()
+        out.putalpha(Image.fromarray(alpha, "L"))
+        buf = io.BytesIO()
+        out.save(buf, "PNG")
+        return ProviderImage(buf.getvalue(), "image/png", self.model, MOCK_USD)

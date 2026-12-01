@@ -158,3 +158,25 @@ def _append(
     db.add(entry)
     db.flush()
     return entry
+
+
+def is_refunded(db: Session, user_id: uuid.UUID, spend_idempotency_key: str) -> bool:
+    """True if a spend with this key exists and has been refunded."""
+    spend_id = db.scalar(
+        select(CreditLedgerEntry.id).where(
+            CreditLedgerEntry.user_id == user_id,
+            CreditLedgerEntry.idempotency_key == spend_idempotency_key,
+            CreditLedgerEntry.kind == CreditKind.SPEND,
+        )
+    )
+    if spend_id is None:
+        return False
+    return (
+        db.scalar(
+            select(CreditLedgerEntry.id).where(
+                CreditLedgerEntry.user_id == user_id,
+                CreditLedgerEntry.idempotency_key == f"refund:{spend_id}",
+            )
+        )
+        is not None
+    )

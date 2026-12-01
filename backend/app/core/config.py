@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     replicate_birefnet_version: str = ""
     ai_provider_timeout_seconds: float = 60.0
     ai_scene_rate_limit_per_hour: int = 30
+    ai_cutout_rate_limit_per_hour: int = 60
     ai_use_mock_providers: bool = True
 
 
