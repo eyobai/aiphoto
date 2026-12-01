@@ -22,10 +22,10 @@ cut-out is composited on top.
 | 5    | Templates, batch mode, brand kit                | done  |
 | -    | Video ads (Tier 1, product-safe)                | done  |
 | -    | Deployment (Droplet + R2 + cPanel), CI          | done (not yet run on a real server) |
+| 6    | Buying credits: Chapa (Telebirr direct stub), prices in ETB | done (tested against a fake Chapa; needs a Chapa test key) |
 
-Not in the MVP for now: phone sign-in (each install gets an anonymous device account) and payments
-(credits are granted, not bought). The schema already allows both to be added without migrations of
-existing data: `users.phone` is nullable and the credit ledger has a `topup` kind.
+Not in the MVP for now: phone sign-in (each install gets an anonymous device account). `users.phone` is
+nullable so it can be added later without migrating existing data.
 
 ## Deploying
 
@@ -79,6 +79,10 @@ All under `/api/v1`. Authenticated calls send `Authorization: Bearer <device tok
 | POST   | `/devices`                 | New install → anonymous account, token (shown once), starter credits    |
 | GET    | `/me`                      | Plan, locale, credit balance                                            |
 | GET    | `/credits`                 | Balance + ledger, newest first (`before_id` cursor)                     |
+| GET    | `/credit-packages`         | Packages (price in santim, ETB × 100) and which payment providers work   |
+| POST   | `/payments/checkout`       | Open a payment (`Idempotency-Key` required) → Chapa checkout URL        |
+| GET    | `/payments/{tx_ref}`       | A payment; a pending one is checked with Chapa (the return page polls)   |
+| POST   | `/payments/chapa/webhook`  | Chapa webhook (signature checked; only triggers a verify)               |
 | POST   | `/uploads`                 | Asset id + presigned PUT URL (max 8 MB, JPEG/PNG/WebP)                  |
 | POST   | `/uploads/{id}/url`        | Fresh PUT URL if the old one expired mid-retry                          |
 | POST   | `/uploads/{id}/complete`   | Server checks the bytes are a real image, records size/hash, marks ready |
@@ -244,6 +248,9 @@ Live provider check (calls each real API once, ~$0.10): `uv run python -m cli.sm
 | `batch_items.outputs` | One entry per export size of a batch photo                                              |
 | `ai_cache`      | Result cache by hash of (operation, input image, prompt, settings, model)                       |
 | `credit_ledger` | Append-only. See below                                                                         |
+| `credit_packages` | What can be bought: credits, Pro days, price in santim (ETB × 100)                           |
+| `payments`      | One purchase: amount and credits copied from the package at checkout; pending/paid/failed/review/expired |
+| `payment_events` | Every webhook as received, signature valid or not                                            |
 
 ### Credit ledger
 
@@ -252,6 +259,11 @@ user's row first, so `balance_after` is an exact running total and the balance i
 The database itself enforces `balance_after >= 0`, `delta <> 0` and that the sign matches the kind.
 Every write has an idempotency key (unique per user), so a retried request never charges twice.
 An AI scene will spend credits *before* the paid call and get an automatic refund row if every provider fails.
+
+Bought credits are a `topup` row with the idempotency key `payment:<tx_ref>`, written only after Chapa's verify
+answer matches the payment exactly (status, reference, amount, currency, test/live). A Pro package also extends
+`plan_expires_at` (stacking on top of time left). Webhooks, the return page and a 5-minute sweep all only trigger
+that verify, so a payment is credited once however many of them arrive. See `deploy/README.md` → Payments.
 
 ## Cost per operation
 
@@ -268,3 +280,15 @@ Filled in properly in step 2 once checked against live API calls. Current list p
 | Video voice-over                  | Gemini `gemini-3.8-flash-lite-tts` | ~0.002 (estimate) | 1 |
 | Video AI background               | same as an AI scene          | ~0.034–0.045    | 1       |
 | Video render (FFmpeg, ~8 s CPU)   | own server                   | ~0              | free    |
+
+### Credit prices (placeholders: set your own)
+
+| Package     | Credits | Extra             | Price   | Per credit |
+| ----------- | ------- | ----------------- | ------- | ---------- |
+| Starter     | 10      |                   | 150 ETB | 15 ETB     |
+| Shop        | 30      |                   | 400 ETB | ~13.3 ETB  |
+| Pro month   | 60      | 30 days, no watermark | 900 ETB | 15 ETB |
+
+The most a credit can cost us is one AI scene (~US$0.045 at list price). Before going live, check the margin
+at the day's exchange rate after Chapa's fee (see your Chapa agreement), then set real prices with
+`PUT /api/v1/admin/credit-packages/{code}` (see `deploy/README.md` → Payments).

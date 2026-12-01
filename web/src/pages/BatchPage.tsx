@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toBrand, useBrandKit } from '../api/brand';
 import { api, newIdempotencyKey, unwrap } from '../api/client';
-import { ApiError, errorMessage } from '../api/errors';
+import { ApiError, errorMessage, isApiError } from '../api/errors';
+import { BuyCreditsLink } from '../components/BuyCreditsLink';
 import { meKey, useScenePresets } from '../api/queries';
 import { useTemplates } from '../api/templates';
 import { uploadImage } from '../api/transfer';
@@ -291,6 +292,12 @@ export function BatchPage() {
       {error !== null && (
         <p className="mt-3 text-sm text-red-700" role="alert">
           {errorMessage(error)}
+          {isApiError(error, 'insufficient_credits') && (
+            <>
+              {' '}
+              <BuyCreditsLink />
+            </>
+          )}
         </p>
       )}
       <button

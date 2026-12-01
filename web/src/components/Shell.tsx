@@ -18,9 +18,13 @@ export function Shell({ children, actions }: { children: ReactNode; actions?: Re
         </Link>
         <div className="ml-auto flex items-center gap-2">
           {me.data && (
-            <span className="rounded-full bg-brand-100 px-3 py-1 text-sm text-brand-700" title={t('Credits')}>
-              ✦ {tCount(me.data.credits, '{count} credit', '{count} credits')}
-            </span>
+            <Link
+              to="/credits"
+              className="rounded-full bg-brand-100 px-3 py-1 text-sm text-brand-700"
+              title={t('Credits')}
+            >
+              {me.data.has_pro && '★ '}✦ {tCount(me.data.credits, '{count} credit', '{count} credits')}
+            </Link>
           )}
           <button
             type="button"

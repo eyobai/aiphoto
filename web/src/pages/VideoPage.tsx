@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { api, newIdempotencyKey, unwrap } from '../api/client';
-import { ApiError, errorMessage } from '../api/errors';
+import { ApiError, errorMessage, isApiError } from '../api/errors';
+import { BuyCreditsLink } from '../components/BuyCreditsLink';
 import { meKey, useMe } from '../api/queries';
 import type { components } from '../api/schema';
 import { downloadBlob, uploadImage } from '../api/transfer';
@@ -378,12 +379,19 @@ export function VideoPage() {
         <div className="sticky bottom-0 mt-4 flex flex-col gap-2 rounded-2xl bg-cream/95 py-2 backdrop-blur">
           {notEnough && (
             <p className="text-sm text-red-700">
-              {t('You do not have enough credits for this video. Turn off the AI scene or voice-over.')}
+              {t('You do not have enough credits for this video. Turn off the AI scene or voice-over.')}{' '}
+              <BuyCreditsLink />
             </p>
           )}
           {create.isError && (
             <p className="text-sm text-red-700" role="alert">
               {errorMessage(create.error)}
+              {isApiError(create.error, 'insufficient_credits') && (
+                <>
+                  {' '}
+                  <BuyCreditsLink />
+                </>
+              )}
             </p>
           )}
           <button

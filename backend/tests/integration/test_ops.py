@@ -65,7 +65,10 @@ def test_bucket_cors_allows_the_site() -> None:
     try:
         storage.set_browser_cors(["https://photo.example.com"])
         rules = client.get_bucket_cors(Bucket="aiphoto")["CORSRules"]
-        assert rules[0]["AllowedOrigins"] == ["https://photo.example.com"] and "PUT" in rules[0]["AllowedMethods"]
+        assert (
+            rules[0]["AllowedOrigins"] == ["https://photo.example.com"]
+            and "PUT" in rules[0]["AllowedMethods"]
+        )
     finally:
         # The test bucket is shared with local development: do not leave it closed to the dev site.
         client.delete_bucket_cors(Bucket="aiphoto")

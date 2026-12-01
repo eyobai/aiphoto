@@ -33,6 +33,7 @@ class MeOut(BaseModel):
     has_pro: bool
     locale: str
     credits: int
+    pro_until: datetime | None = None  # when Pro (no watermark) ends, while it is active
 
 
 @router.post("/devices", response_model=DeviceRegisterOut, status_code=status.HTTP_201_CREATED)
@@ -64,10 +65,12 @@ def register_device(
 
 @router.get("/me", response_model=MeOut)
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> MeOut:
+    has_pro = user.has_pro(datetime.now(UTC))
     return MeOut(
         user_id=str(user.id),
         plan=user.plan.value,
-        has_pro=user.has_pro(datetime.now(UTC)),
+        has_pro=has_pro,
         locale=user.locale,
         credits=credits.get_balance(db, user.id),
+        pro_until=user.plan_expires_at if has_pro else None,
     )

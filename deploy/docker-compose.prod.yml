@@ -57,7 +57,7 @@ services:
   migrate:
     <<: *app
     restart: "no"
-    command: sh -c "alembic upgrade head && python -m cli.seed_templates --only-missing"
+    command: sh -c "alembic upgrade head && python -m cli.seed_templates --only-missing && python -m cli.seed_packages"
     depends_on:
       postgres: { condition: service_healthy }
 

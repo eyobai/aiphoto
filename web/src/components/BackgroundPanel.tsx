@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, newIdempotencyKey, unwrap } from '../api/client';
-import { ApiError, errorMessage } from '../api/errors';
+import { ApiError, errorMessage, isApiError } from '../api/errors';
+import { BuyCreditsLink } from './BuyCreditsLink';
 import { meKey, useMe, useScenePresets } from '../api/queries';
 import { downloadBlob, waitForJob } from '../api/transfer';
 import { config } from '../config';
@@ -159,11 +160,19 @@ function AiScene() {
         </button>
       )}
       {noCredits && (
-        <p className="text-sm text-red-700">{t('You do not have enough credits for an AI scene.')}</p>
+        <p className="text-sm text-red-700">
+          {t('You do not have enough credits for an AI scene.')} <BuyCreditsLink />
+        </p>
       )}
       {generate.isError && (
         <p className="text-sm text-red-700" role="alert">
           {errorMessage(generate.error)}
+          {isApiError(generate.error, 'insufficient_credits') && (
+            <>
+              {' '}
+              <BuyCreditsLink />
+            </>
+          )}
         </p>
       )}
     </div>

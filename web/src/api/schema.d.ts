@@ -395,10 +395,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/credit-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Packages */
+        get: operations["list_packages_api_v1_credit_packages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Open a payment and get the provider's checkout address to send the seller to.
+         */
+        post: operations["checkout_api_v1_payments_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Payments */
+        get: operations["my_payments_api_v1_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{tx_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Payment
+         * @description The return page polls this: a pending payment is checked with the provider (at most every 5 s).
+         */
+        get: operations["get_payment_api_v1_payments__tx_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/credit-packages/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Package
+         * @description Create or change a package. Payments already opened keep the price they were opened with.
+         */
+        put: operations["put_package_api_v1_admin_credit_packages__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Payments
+         * @description `?status=review`: reported as paid but not as asked. These are never credited automatically.
+         */
+        get: operations["admin_payments_api_v1_admin_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminPaymentOut */
+        AdminPaymentOut: {
+            /** Tx Ref */
+            tx_ref: string;
+            /** Status */
+            status: string;
+            /** Provider */
+            provider: string;
+            /** Package */
+            package: string;
+            /** Credits */
+            credits: number;
+            /** Pro Days */
+            pro_days: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Test Mode */
+            test_mode: boolean;
+            /** Checkout Url */
+            checkout_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** User Id */
+            user_id: string;
+            /** Reason */
+            reason: string | null;
+            /** Provider Reference */
+            provider_reference: string | null;
+        };
         /** Angle */
         Angle: {
             /**
@@ -598,6 +748,17 @@ export interface components {
             voiceover: boolean;
             /** Accent */
             accent?: string | null;
+        };
+        /** CheckoutIn */
+        CheckoutIn: {
+            /** Package */
+            package: string;
+            /**
+             * Provider
+             * @default chapa
+             * @enum {string}
+             */
+            provider: "chapa" | "telebirr";
         };
         /** CreditsOut */
         CreditsOut: {
@@ -805,6 +966,88 @@ export interface components {
             locale: string;
             /** Credits */
             credits: number;
+            /** Pro Until */
+            pro_until?: string | null;
+        };
+        /** PackageIn */
+        PackageIn: {
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /** Credits */
+            credits: number;
+            /**
+             * Pro Days
+             * @default 0
+             */
+            pro_days: number;
+            /** Price Minor */
+            price_minor: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** PackageOut */
+        PackageOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /** Credits */
+            credits: number;
+            /** Pro Days */
+            pro_days: number;
+            /** Price Minor */
+            price_minor: number;
+            /** Currency */
+            currency: string;
+        };
+        /** PackagesOut */
+        PackagesOut: {
+            /** Packages */
+            packages: components["schemas"]["PackageOut"][];
+            /** Providers */
+            providers: components["schemas"]["ProviderOut"][];
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Tx Ref */
+            tx_ref: string;
+            /** Status */
+            status: string;
+            /** Provider */
+            provider: string;
+            /** Package */
+            package: string;
+            /** Credits */
+            credits: number;
+            /** Pro Days */
+            pro_days: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Test Mode */
+            test_mode: boolean;
+            /** Checkout Url */
+            checkout_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
         };
         /** PresetOut */
         PresetOut: {
@@ -842,6 +1085,15 @@ export interface components {
              * @enum {string}
              */
             shadow: "none" | "contact" | "soft";
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Name */
+            name: string;
+            /** Available */
+            available: boolean;
+            /** Test Mode */
+            test_mode: boolean;
         };
         /** RadialBackground */
         RadialBackground: {
@@ -1939,6 +2191,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_packages_api_v1_credit_packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackagesOut"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_payments_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_payments_api_v1_payments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_api_v1_payments__tx_ref__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tx_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_package_api_v1_admin_credit_packages__code__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_payments_api_v1_admin_payments_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "paid" | "failed" | "review" | "expired") | null;
+                limit?: number;
+            };
+            header?: {
+                "x-admin-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOut"][];
                 };
             };
             /** @description Validation Error */

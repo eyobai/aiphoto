@@ -126,6 +126,12 @@ files (keep `.well-known`).
 30 3 * * * cd /root/aiphoto && docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production run --rm -T api python -m cli.cleanup >> /root/backups/cleanup.log 2>&1
 ```
 
+Also, every 5 minutes, confirm payments whose buyer closed the page before returning (and expire old unpaid ones):
+
+```cron
+*/5 * * * * cd /root/aiphoto && docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production run --rm -T api python -m cli.payments_sweep >> /root/backups/payments.log 2>&1
+```
+
 Create the folder first: `mkdir -p /root/backups`. Copy backups off the server now and then (or use DigitalOcean
 backups as above). The credit ledger is in the database: it is the record of every credit given and spent.
 
@@ -147,6 +153,35 @@ curl -X PUT https://api.example.com/api/v1/admin/templates/my-slug \
 ```
 
 Preview it first with `python -m cli.preview_templates`. Retire one with `DELETE` on the same address.
+
+## Payments (Chapa)
+
+1. In the Chapa dashboard, copy the **test** secret key (`CHASECK_TEST-…`) into `CHAPA_SECRET_KEY`, set
+   `PAYMENT_PROVIDER=chapa`, `PUBLIC_API_URL=https://api.example.com` and `WEB_APP_URL=https://photo.example.com`.
+2. Under Webhooks, set the URL to `https://api.example.com/api/v1/payments/chapa/webhook` and choose a secret
+   hash; put the same value in `CHAPA_WEBHOOK_SECRET`.
+3. Restart (`up -d`), open the website's **Credits** page and buy a package with Chapa's test payment details.
+   The page shows "Test mode: no real money is taken" while a test key is in use.
+4. When that works, swap in the live key (`CHASECK-…`) and restart.
+
+How a payment is confirmed: the API asks Chapa's verify endpoint and adds credits only if the status, reference,
+amount, currency and test/live mode all match what was opened. The webhook, the return page and the sweep only
+trigger that check; the ledger's idempotency key means a payment is credited once however often it is checked.
+Anything that does not match is set to `review` and never credited: look at those with
+
+```bash
+curl -H "X-Admin-Token: $ADMIN_TOKEN" "https://api.example.com/api/v1/admin/payments?status=review"
+```
+
+Set your own prices (amounts in santim, ETB × 100; payments already opened keep their price):
+
+```bash
+curl -X PUT https://api.example.com/api/v1/admin/credit-packages/starter -H "X-Admin-Token: $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": {"en": "Starter", "am": "መነሻ"}, "credits": 10, "price_minor": 15000, "sort_order": 1}'
+```
+
+Add `"is_active": false` to hide a package. Telebirr direct is a stub for now (Telebirr is available through Chapa).
 
 ## Watching costs
 

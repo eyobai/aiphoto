@@ -33,6 +33,16 @@ class Settings(BaseSettings):
     # Admin token for template management (no staff accounts in the MVP)
     admin_token: SecretStr = SecretStr("")
 
+    # Payments. "none" until a provider is configured; Chapa test keys (CHASECK_TEST-…) never move real money.
+    payment_provider: Literal["none", "chapa"] = "none"
+    chapa_secret_key: SecretStr = SecretStr("")
+    chapa_webhook_secret: SecretStr = SecretStr("")  # the "secret hash" from Chapa's dashboard (webhooks)
+    chapa_base_url: str = "https://api.chapa.co"
+    chapa_timeout_seconds: float = 20.0
+    public_api_url: str = "http://localhost:8000"  # Chapa calls back here
+    web_app_url: str = "http://localhost:5173"  # sellers return here after paying
+    payment_expiry_hours: int = 24
+
     # Credits
     starter_credits: int = Field(default=3, ge=0)
     credits_per_ai_scene: int = Field(default=1, ge=1)
@@ -77,6 +87,15 @@ class Settings(BaseSettings):
             )
         if not self.ai_use_mock_providers and not self.gemini_api_key.get_secret_value():
             problems.append("GEMINI_API_KEY is required for AI scenes, the video director and voice-overs")
+        if self.payment_provider == "chapa":
+            if not self.chapa_base_url.startswith("https://"):
+                problems.append("CHAPA_BASE_URL must be an https:// address")
+            if not self.chapa_secret_key.get_secret_value().startswith("CHASECK"):
+                problems.append("CHAPA_SECRET_KEY must be a Chapa secret key (CHASECK-… or CHASECK_TEST-…)")
+            if not (self.public_api_url.startswith("https://") and self.web_app_url.startswith("https://")):
+                problems.append(
+                    "PUBLIC_API_URL and WEB_APP_URL must be https:// addresses when payments are on"
+                )
         if "aiphoto:aiphoto@" in self.database_url:
             problems.append("DATABASE_URL uses the development password")
         if problems:

@@ -43,3 +43,24 @@ def test_mock_ai_allowed_on_staging_when_asked() -> None:
 
 def test_development_is_not_checked() -> None:
     assert Settings(_env_file=None, env="development").ai_use_mock_providers
+
+
+PAY = {"payment_provider": "chapa", "chapa_secret_key": "CHASECK_TEST-abc", "public_api_url": "https://api.example.com",
+       "web_app_url": "https://photo.example.com"}  # fmt: skip
+
+
+def test_chapa_production_settings_load() -> None:
+    assert Settings(_env_file=None, **GOOD, **PAY).payment_provider == "chapa"
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"chapa_secret_key": "sk_live_123"}, "CHAPA_SECRET_KEY"),
+        ({"chapa_base_url": "http://api.chapa.co"}, "CHAPA_BASE_URL"),
+        ({"web_app_url": "http://photo.example.com"}, "WEB_APP_URL"),
+    ],
+)
+def test_unsafe_chapa_settings_are_refused(override: dict, message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Settings(_env_file=None, **{**GOOD, **PAY, **override})
