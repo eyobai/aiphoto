@@ -16,6 +16,22 @@ import {
   type TextLayer,
 } from '../editor/document';
 import type { ImageSource } from '../editor/renderer';
+import { BRAND_LAYERS, resolveTemplate, withProduct, type Brand } from '../editor/template';
+
+/** A template picked before the photo: applied when the cut-out is placed. */
+export interface PendingTemplate {
+  slug: string;
+  doc: EditorDocument;
+  price: string;
+}
+
+/** The seller's brand kit, as needed to fill a design. */
+export interface BrandContext {
+  brand: Brand;
+  autoApply: boolean;
+  /** [image key, decoded logo] */
+  logo: [string, ImageSource] | null;
+}
 
 /**
  * The photo being worked on: the original pixels, the cut-out mask, the design document and the decoded images it
@@ -30,6 +46,7 @@ export interface Session {
   selectedId: string | null;
   /** Width / height of the product image (for the marketplace export). */
   productAspect: number;
+  template: PendingTemplate | null;
 }
 
 const initial = (): Session => ({
@@ -40,6 +57,7 @@ const initial = (): Session => ({
   images: new Map(),
   selectedId: null,
   productAspect: 1,
+  template: null,
 });
 
 let state: Session = initial();
@@ -65,9 +83,9 @@ export const session = {
     return () => listeners.delete(l);
   },
 
-  start(file: File): void {
+  start(file: File, template: PendingTemplate | null = null): void {
     state = initial();
-    set({ file });
+    set({ file, template, doc: template ? { ...emptyDocument(template.doc.aspect) } : emptyDocument() });
   },
 
   setCutout(photo: PreparedPhoto, mask: CutoutMask): void {
@@ -78,21 +96,38 @@ export const session = {
     set({ mask });
   },
 
-  /** Crop the photo to the product, apply the mask and place it on the canvas. False if the mask is empty. */
-  commitCutout(): boolean {
-    const { photo, mask } = state;
+  /**
+   * Crop the photo to the product, apply the mask and place it on the canvas: into the picked template, or with
+   * the brand footer and logo when the brand kit says so. False if the mask is empty.
+   */
+  commitCutout(brand: BrandContext | null = null): boolean {
+    const { photo, mask, template } = state;
     if (!photo || !mask) return false;
     const crop = mask.bounds();
     if (!crop) return false;
     const canvas = canvasFromRgba(mask.applyTo(photo.rgba, crop), crop.width, crop.height);
     const ref: ImageRef = { local: newId('cutout') };
     const productAspect = crop.width / crop.height;
-    const layer = placeProduct(ref, productAspect, aspectValue(state.doc.aspect));
-    const others = state.doc.layers.filter((l) => l.type !== 'product');
     const images = withImage(ref.local!, canvas);
     const old = productOf(state.doc);
     if (old) images.delete(imageKey(old.image));
-    set({ doc: { ...state.doc, layers: [layer, ...others] }, images, selectedId: null, productAspect });
+    if (brand?.logo) images.set(brand.logo[0], brand.logo[1]);
+    const b = brand?.brand ?? { shop_name: '', telegram: '', phone: '', colors: [] };
+
+    let doc: EditorDocument;
+    if (template) {
+      const filled = resolveTemplate(template.doc, b, ref, template.price);
+      doc = withProduct(filled, ref, productAspect, aspectValue(filled.aspect));
+    } else {
+      const layer = placeProduct(ref, productAspect, aspectValue(state.doc.aspect));
+      const others = state.doc.layers.filter((l) => l.type !== 'product');
+      const extras =
+        brand?.autoApply && !old && others.length === 0
+          ? resolveTemplate({ ...state.doc, layers: BRAND_LAYERS }, b).layers
+          : others;
+      doc = { ...state.doc, layers: [layer, ...extras] };
+    }
+    set({ doc, images, selectedId: null, productAspect });
     return true;
   },
 

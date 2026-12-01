@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Shell } from '../components/Shell';
 import { t } from '../i18n/i18n';
 import { session } from '../state/session';
@@ -20,7 +20,7 @@ export function HomePage() {
 
   return (
     <Shell>
-      <section className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+      <section className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
         <div className="grid size-28 place-items-center rounded-3xl bg-white text-6xl shadow-sm">📸</div>
         <h1 className="text-2xl font-semibold text-balance">
           {t('Take a photo of your product. We make it look professional.')}
@@ -31,6 +31,11 @@ export function HomePage() {
           )}
         </p>
       </section>
+      <nav className="mb-5 grid grid-cols-3 gap-2" aria-label={t('More')}>
+        <HomeLink to="/templates" icon="🗂️" label={t('Templates')} />
+        <HomeLink to="/batch" icon="🧺" label={t('Batch (up to 20)')} />
+        <HomeLink to="/brand" icon="🏷️" label={t('Brand kit')} />
+      </nav>
       <div className="flex flex-col gap-3">
         <button
           type="button"
@@ -66,5 +71,19 @@ export function HomePage() {
         />
       </div>
     </Shell>
+  );
+}
+
+function HomeLink({ to, icon, label }: { to: string; icon: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex flex-col items-center gap-1 rounded-2xl bg-white px-2 py-3 text-center text-sm shadow-sm"
+    >
+      <span aria-hidden className="text-2xl">
+        {icon}
+      </span>
+      {label}
+    </Link>
   );
 }

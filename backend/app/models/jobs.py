@@ -60,6 +60,10 @@ class BatchItem(Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     input_asset_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("assets.id", ondelete="CASCADE"))
     output_asset_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("assets.id", ondelete="SET NULL"))
+    # [{"preset": slug, "asset_id": ..., "width": .., "height": ..}] one per export size
+    outputs: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default="[]", nullable=False
+    )
     status: Mapped[JobStatus] = mapped_column(str_enum(JobStatus), default=JobStatus.QUEUED, nullable=False)
     error: Mapped[str | None] = mapped_column(Text)
 

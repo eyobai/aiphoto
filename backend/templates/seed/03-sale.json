@@ -1,0 +1,86 @@
+{
+  "slug": "sale",
+  "name": {
+    "en": "Sale / discount",
+    "am": "ቅናሽ"
+  },
+  "category": "sale",
+  "sort_order": 3,
+  "document": {
+    "version": 1,
+    "aspect": "4:5",
+    "background": {
+      "type": "linear",
+      "colors": [
+        "#FFF1EB",
+        "#FAD4C0"
+      ],
+      "angle": 90
+    },
+    "layers": [
+      {
+        "id": "product",
+        "type": "product",
+        "x": 0.5,
+        "y": 0.55,
+        "rotation": 0,
+        "width": 0.6,
+        "image": {
+          "placeholder": "product"
+        },
+        "shadow": "contact"
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.165,
+        "rotation": 0,
+        "text": "ልዩ ቅናሽ!",
+        "font": "NotoSansEthiopic",
+        "bold": true,
+        "size": 0.085,
+        "color": "#FFFFFF",
+        "align": "center",
+        "background": "#D62828"
+      },
+      {
+        "id": "badge",
+        "type": "text",
+        "x": 0.8,
+        "y": 0.7,
+        "rotation": -0.2,
+        "text": "-20%",
+        "font": "BebasNeue",
+        "bold": true,
+        "size": 0.13,
+        "color": "#D62828",
+        "align": "center"
+      },
+      {
+        "id": "logo",
+        "type": "logo",
+        "x": 0.1,
+        "y": 0.07,
+        "rotation": 0,
+        "width": 0.14,
+        "image": {
+          "brand": "logo"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.94,
+        "rotation": 0,
+        "text": "{{shop_name}} · {{telegram}} · {{phone}}",
+        "font": "NotoSansEthiopic",
+        "bold": false,
+        "size": 0.032,
+        "color": "#3A2E2A",
+        "align": "center"
+      }
+    ]
+  }
+}

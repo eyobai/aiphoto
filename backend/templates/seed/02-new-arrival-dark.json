@@ -1,0 +1,72 @@
+{
+  "slug": "new-arrival-dark",
+  "name": {
+    "en": "New arrival (dark)",
+    "am": "አዲስ ዕቃ (ጨለማ)"
+  },
+  "category": "new",
+  "sort_order": 2,
+  "document": {
+    "version": 1,
+    "aspect": "4:5",
+    "background": {
+      "type": "radial",
+      "colors": [
+        "#3A3A3A",
+        "#0D0D0D"
+      ]
+    },
+    "layers": [
+      {
+        "id": "product",
+        "type": "product",
+        "x": 0.5,
+        "y": 0.55,
+        "rotation": 0,
+        "width": 0.6,
+        "image": {
+          "placeholder": "product"
+        },
+        "shadow": "contact"
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.165,
+        "rotation": 0,
+        "text": "አዲስ ዕቃ\nNEW ARRIVAL",
+        "font": "BebasNeue",
+        "bold": true,
+        "size": 0.068,
+        "color": "@secondary",
+        "align": "center"
+      },
+      {
+        "id": "logo",
+        "type": "logo",
+        "x": 0.1,
+        "y": 0.07,
+        "rotation": 0,
+        "width": 0.14,
+        "image": {
+          "brand": "logo"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.94,
+        "rotation": 0,
+        "text": "{{shop_name}} · {{telegram}} · {{phone}}",
+        "font": "NotoSansEthiopic",
+        "bold": false,
+        "size": 0.032,
+        "color": "#F5F0E8",
+        "align": "center"
+      }
+    ]
+  },
+  "suggested_scene": "night-city"
+}

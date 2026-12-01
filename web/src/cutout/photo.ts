@@ -60,3 +60,22 @@ export function canvasFromRgba(rgba: Uint8ClampedArray, w: number, h: number): H
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
   return canvas;
 }
+
+/** Upright, resized JPEG only (no pixel copy kept): for batch uploads of many photos on a low-memory phone. */
+export async function compressPhoto(file: Blob): Promise<Blob> {
+  const probe = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const { w, h } = targetSize(probe.width, probe.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas 2D not available');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(probe, 0, 0, w, h);
+  probe.close();
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', 0.88),
+  );
+  canvas.width = canvas.height = 0;
+  return blob;
+}

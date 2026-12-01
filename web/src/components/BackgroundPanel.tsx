@@ -72,7 +72,7 @@ function Swatches({ items }: { items: Background[] }) {
           type="button"
           className="aspect-square rounded-xl border border-black/10"
           style={{ background: css(bg) }}
-          aria-label={bg.type === 'image' ? '' : bg.colors.join(' → ')}
+          aria-label={'colors' in bg ? bg.colors.join(' → ') : ''}
           onClick={() => session.setBackground(bg)}
         />
       ))}

@@ -19,7 +19,7 @@ cut-out is composited on top.
 | 2    | AI gateway (mocks, then real providers)         | done (live calls wait on provider billing) |
 | 3    | Compositing pipeline + CLI                      | done  |
 | 4    | Web app: photo → cut-out → touch-up → background → text → export | done |
-| 5    | Templates, batch mode, brand kit                |       |
+| 5    | Templates, batch mode, brand kit                | done  |
 
 Not in the MVP for now: phone sign-in (each install gets an anonymous device account) and payments
 (credits are granted, not bought). The schema already allows both to be added without migrations of
@@ -36,6 +36,7 @@ docker compose up -d postgres redis minio minio-init
 cd backend
 uv sync
 uv run alembic upgrade head
+uv run python -m cli.seed_templates      # the 10 starter templates (safe to re-run)
 uv run uvicorn app.main:app --reload
 ```
 
@@ -107,6 +108,47 @@ Storage must allow the web origin (CORS) for presigned uploads and downloads. Mi
 on AWS S3 or R2 add a bucket CORS rule for `GET` and `PUT` from your site. The API's allowed origins are
 `CORS_ORIGINS`.
 
+## Templates, brand kit, batch mode
+
+**Templates** are layer-JSON documents (`backend/templates/seed/*.json`, 10 starters: new stock ×2, sale ×2,
+price tag in birr ×2, Meskel, Genna, Fasika, Enkutatash). They are served by `GET /api/v1/templates`; the web app
+caches them and asks only for what changed (`?since_revision=N`), so new templates appear without an app release.
+A template can use:
+
+| In the JSON | Filled with |
+| ----------- | ----------- |
+| `{"placeholder": "product"}` image on a product layer | the seller's cut-out, placed by the standard rule (fit 72%×62%, stand on the line at 86% height) |
+| `{"brand": "logo"}` image on a logo layer | the brand-kit logo (layer dropped if there is none) |
+| text tokens `{{shop_name}}` `{{telegram}}` `{{phone}}` `{{price}}` | brand kit / the price the seller types; a text layer whose tokens are all empty is dropped, separators `·` are tidied |
+| colours `@primary` / `@secondary` | brand colours, else the template's `defaults`, else green/gold |
+| `suggested_scene` | the AI scene preset offered with it (generated only if the seller asks) |
+
+Add or change a template without an app update:
+
+```bash
+uv run python -m cli.preview_templates /tmp/preview.jpg --dir my-templates/   # check how it renders first
+curl -X PUT http://localhost:8000/api/v1/admin/templates/my-slug \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" -d @my-templates/my-slug.json
+curl -X DELETE http://localhost:8000/api/v1/admin/templates/my-slug -H "X-Admin-Token: $ADMIN_TOKEN"   # retire
+```
+
+The Amharic greetings in the holiday templates need review by a native speaker.
+
+**Brand kit** (`GET/PUT /api/v1/brand-kit`): shop name, Telegram handle, phone, two colours, logo, and
+"auto-apply", which adds the logo and contact line to every new design started without a template.
+
+**Batch mode** (`POST /api/v1/batches`, `GET /api/v1/batches/{id}`): one template (with its own background,
+white, or an AI scene) on up to 20 photos, at up to 5 sizes. Runs on the `batch` Celery queue: server cut-out per
+photo (free, cached), the same layout rules as the web editor (`backend/app/rendering/`), free-plan watermark,
+one zip at the end. An AI scene is generated and charged **once per output shape** (4:5 and Telegram share one; the
+marketplace format is always white), checked before the job starts; if a scene fails, the job's scene credits are
+refunded. One photo failing does not stop the others.
+
+Server text rendering picks a font per character (Noto Sans Ethiopic has no digits or `%`; Latin fonts have no
+Ge'ez), and text over an AI scene gets a soft contrasting halo, in both the server and the browser renderer.
+
+`node web/scripts/e2e-step5.cjs <photos-dir> <logo.png> <out-dir>` runs brand kit → template → batch in a browser.
+
 ## Compositing (`backend/app/compositing/`)
 
 Deterministic, no AI: product cut-out + background → export.
@@ -161,6 +203,7 @@ Live provider check (calls each real API once, ~$0.10): `uv run python -m cli.sm
 | `templates`     | Layer JSON, names in en/am, `revision` from a sequence so the app can sync "changed since N"   |
 | `jobs`, `batch_items` | Queued work with progress; idempotency key per user                                     |
 | `ai_calls`      | One row per provider attempt: provider, model, latency, cost in USD, user                      |
+| `batch_items.outputs` | One entry per export size of a batch photo                                              |
 | `ai_cache`      | Result cache by hash of (operation, input image, prompt, settings, model)                       |
 | `credit_ledger` | Append-only. See below                                                                         |
 

@@ -23,6 +23,8 @@ class Template(Base):
     category: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     document: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     preview_storage_key: Mapped[str | None] = mapped_column(String(255))
+    # AI scene preset that suits the template (offered in the app, generated only if the seller asks).
+    suggested_scene: Mapped[str | None] = mapped_column(String(64))
     is_premium: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

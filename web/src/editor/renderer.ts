@@ -31,6 +31,15 @@ export interface Geometry {
   lineHeight?: number;
   padX?: number;
   padY?: number;
+  /** Text over an image background: draw a contrasting halo. */
+  halo?: boolean;
+}
+
+/** Relative luminance (0..1) of a #RRGGBB or #AARRGGBB colour. */
+export function luminance(hex: string): number {
+  const h = hex.replace('#', '').slice(-6);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
 const sizeOf = (img: ImageSource): { w: number; h: number } =>
@@ -137,6 +146,11 @@ export function paintBackground(ctx: Ctx, bg: Background, W: number, H: number, 
       ctx.fillRect(0, 0, W, H);
       return;
     }
+    case 'scene':
+      // Generated on the server for batch jobs; previews show a neutral backdrop.
+      ctx.fillStyle = '#E9E4DA';
+      ctx.fillRect(0, 0, W, H);
+      return;
     case 'image': {
       const img = images.get(imageKey(bg.image));
       if (!img) {
@@ -208,6 +222,11 @@ function drawLayer(ctx: Ctx, g: Geometry, images: Images): void {
       }
       ctx.font = fontFor(layer, g.lineHeight! / 1.2);
       ctx.fillStyle = layer.color;
+      if (g.halo && !layer.background) {
+        // Over a photo (AI scene) a fixed text colour can vanish: a soft contrasting halo, as on the server.
+        ctx.shadowColor = luminance(layer.color) < 0.5 ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.7)';
+        ctx.shadowBlur = (g.lineHeight! / 1.2) * 0.3;
+      }
       ctx.textBaseline = 'middle';
       ctx.textAlign = layer.align;
       const x = layer.align === 'left' ? -w / 2 + g.padX! : layer.align === 'right' ? w / 2 - g.padX! : 0;
@@ -276,6 +295,7 @@ export function paintDocument(
   for (const layer of doc.layers) {
     const g = geometryOf(ctx, layer, W, H, images);
     if (!g) continue;
+    g.halo = doc.background.type === 'image';
     drawLayer(ctx, g, images);
     if (layer.id === opts.selectedId) selected = g;
   }

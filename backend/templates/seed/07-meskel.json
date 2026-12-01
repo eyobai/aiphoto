@@ -1,0 +1,73 @@
+{
+  "slug": "meskel",
+  "name": {
+    "en": "Meskel",
+    "am": "መስቀል"
+  },
+  "category": "holiday",
+  "sort_order": 7,
+  "document": {
+    "version": 1,
+    "aspect": "4:5",
+    "background": {
+      "type": "linear",
+      "colors": [
+        "#FFE27A",
+        "#F7B801"
+      ],
+      "angle": 90
+    },
+    "layers": [
+      {
+        "id": "product",
+        "type": "product",
+        "x": 0.5,
+        "y": 0.55,
+        "rotation": 0,
+        "width": 0.6,
+        "image": {
+          "placeholder": "product"
+        },
+        "shadow": "contact"
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.17,
+        "rotation": 0,
+        "text": "እንኳን ለብርሃነ መስቀሉ\nበዓል አደረሳችሁ!",
+        "font": "NotoSansEthiopic",
+        "bold": true,
+        "size": 0.058,
+        "color": "#0B3D2E",
+        "align": "center"
+      },
+      {
+        "id": "logo",
+        "type": "logo",
+        "x": 0.1,
+        "y": 0.07,
+        "rotation": 0,
+        "width": 0.14,
+        "image": {
+          "brand": "logo"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.94,
+        "rotation": 0,
+        "text": "{{shop_name}} · {{telegram}} · {{phone}}",
+        "font": "NotoSansEthiopic",
+        "bold": false,
+        "size": 0.032,
+        "color": "#0B3D2E",
+        "align": "center"
+      }
+    ]
+  },
+  "suggested_scene": "meskel-flowers"
+}

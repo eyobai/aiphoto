@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { hasBrand, loadLogo, toBrand, useBrandKit } from '../api/brand';
 import { errorMessage } from '../api/errors';
 import { Shell } from '../components/Shell';
 import { serverCutout, type CutoutStage } from '../cutout/cutout';
@@ -90,6 +91,8 @@ function TouchUp() {
   const [restore, setRestore] = useState(false);
   const [brush, setBrush] = useState(0.025); // fraction of the photo's long side
   const [canUndo, setCanUndo] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const brand = useBrandKit();
 
   const draw = useCallback(
     (m: CutoutMask) => {
@@ -153,8 +156,14 @@ function TouchUp() {
     setCanUndo(history.current.canUndo);
   };
 
-  const next = () => {
-    if (session.commitCutout()) navigate('/editor');
+  const next = async () => {
+    setLeaving(true);
+    // The brand kit fills templates and the auto-applied footer; without it (offline) the design still works.
+    const kit = brand.data;
+    const logo = await loadLogo(kit).catch(() => null);
+    const ctx = kit ? { brand: toBrand(kit), autoApply: kit.auto_apply && hasBrand(kit), logo } : null;
+    if (session.commitCutout(ctx)) navigate('/editor');
+    else setLeaving(false);
   };
 
   return (
@@ -163,7 +172,8 @@ function TouchUp() {
         <button
           type="button"
           className="rounded-full bg-brand-500 px-4 py-1.5 text-sm font-medium text-white"
-          onClick={next}
+          onClick={() => void next()}
+          disabled={leaving}
         >
           {t('Next')}
         </button>

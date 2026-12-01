@@ -58,7 +58,7 @@ services:
       DATABASE_URL: postgresql+psycopg://aiphoto:aiphoto@postgres:5432/aiphoto
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT_URL: http://minio:9000
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    command: sh -c "alembic upgrade head && python -m cli.seed_templates && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
     ports: ["8000:8000"]
     depends_on:
       postgres: { condition: service_healthy }

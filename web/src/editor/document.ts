@@ -14,15 +14,22 @@ export interface ImageRef {
   asset_id?: string;
   url?: string;
   local?: string;
+  /** Templates: the seller's brand logo, filled in from the brand kit. */
+  brand?: 'logo';
+  /** Templates: where the product photo goes. */
+  placeholder?: 'product';
 }
 
-export const imageKey = (ref: ImageRef): string => ref.asset_id ?? ref.local ?? ref.url ?? '';
+export const imageKey = (ref: ImageRef): string =>
+  ref.asset_id ?? ref.local ?? ref.url ?? ref.brand ?? ref.placeholder ?? '';
 
 export type Background =
   | { type: 'solid'; colors: [string] }
   | { type: 'linear'; colors: [string, string]; angle: number } // 0 = left->right, 90 = top->bottom
   | { type: 'radial'; colors: [string, string] }
-  | { type: 'image'; image: ImageRef };
+  | { type: 'image'; image: ImageRef }
+  /** Batch jobs only: an AI scene the server generates once per export shape. */
+  | { type: 'scene'; preset?: string | null; prompt?: string | null; seed: number };
 
 export type ShadowMode = 'none' | 'contact' | 'soft';
 export type TextAlign = 'left' | 'center' | 'right';
@@ -66,6 +73,8 @@ export interface EditorDocument {
   aspect: string; // e.g. "4:5"
   background: Background;
   layers: Layer[];
+  /** Templates only: fallback brand colours for "@primary" / "@secondary". */
+  defaults?: { primary?: string; secondary?: string };
 }
 
 export const WHITE: Background = { type: 'solid', colors: ['#FFFFFF'] };
@@ -125,6 +134,7 @@ export function placeProduct(image: ImageRef, productAspect: number, canvasAspec
 }
 
 const HEX = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const BRAND_COLOR = /^@(primary|secondary)$/;
 
 /** Validate a document from JSON (templates come from the server and may be newer than this app). */
 export function parseDocument(json: unknown): EditorDocument {
@@ -135,12 +145,20 @@ export function parseDocument(json: unknown): EditorDocument {
   if (typeof d.aspect !== 'string') throw new Error('missing aspect');
   aspectValue(d.aspect);
   const bg = d.background;
-  if (!bg || !['solid', 'linear', 'radial', 'image'].includes(bg.type)) throw new Error('bad background');
-  if ('colors' in bg && !bg.colors.every((c) => HEX.test(c))) throw new Error('bad colour');
+  if (!bg || !['solid', 'linear', 'radial', 'image', 'scene'].includes(bg.type))
+    throw new Error('bad background');
+  if ('colors' in bg && !bg.colors.every((c) => HEX.test(c) || BRAND_COLOR.test(c)))
+    throw new Error('bad colour');
   const layers = (d.layers ?? []).map((l) => {
     if (!['product', 'text', 'logo'].includes(l.type)) throw new Error(`unknown layer type ${l.type}`);
     if (![l.x, l.y].every(Number.isFinite)) throw new Error('bad position');
     return { ...l, rotation: l.rotation ?? 0 } as Layer;
   });
-  return { version: DOCUMENT_VERSION, aspect: d.aspect, background: bg, layers };
+  return {
+    version: DOCUMENT_VERSION,
+    aspect: d.aspect,
+    background: bg,
+    layers,
+    ...(d.defaults ? { defaults: d.defaults } : {}),
+  };
 }

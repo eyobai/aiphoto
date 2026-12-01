@@ -1,0 +1,71 @@
+{
+  "slug": "fasika",
+  "name": {
+    "en": "Fasika (Easter)",
+    "am": "ፋሲካ"
+  },
+  "category": "holiday",
+  "sort_order": 9,
+  "document": {
+    "version": 1,
+    "aspect": "4:5",
+    "background": {
+      "type": "radial",
+      "colors": [
+        "#FFF8E1",
+        "#E9C46A"
+      ]
+    },
+    "layers": [
+      {
+        "id": "product",
+        "type": "product",
+        "x": 0.5,
+        "y": 0.55,
+        "rotation": 0,
+        "width": 0.6,
+        "image": {
+          "placeholder": "product"
+        },
+        "shadow": "contact"
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.17,
+        "rotation": 0,
+        "text": "እንኳን ለብርሃነ ትንሣኤው\nበሰላም አደረሳችሁ!",
+        "font": "NotoSansEthiopic",
+        "bold": true,
+        "size": 0.058,
+        "color": "#4C1D95",
+        "align": "center"
+      },
+      {
+        "id": "logo",
+        "type": "logo",
+        "x": 0.1,
+        "y": 0.07,
+        "rotation": 0,
+        "width": 0.14,
+        "image": {
+          "brand": "logo"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.94,
+        "rotation": 0,
+        "text": "{{shop_name}} · {{telegram}} · {{phone}}",
+        "font": "NotoSansEthiopic",
+        "bold": false,
+        "size": 0.032,
+        "color": "#4C1D95",
+        "align": "center"
+      }
+    ]
+  }
+}

@@ -237,6 +237,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/brand-kit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brand Kit */
+        get: operations["get_brand_kit_api_v1_brand_kit_get"];
+        /** Put Brand Kit */
+        put: operations["put_brand_kit_api_v1_brand_kit_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_v1_templates__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/templates/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Template */
+        put: operations["put_template_api_v1_admin_templates__slug__put"];
+        post?: never;
+        /** Delete Template */
+        delete: operations["delete_template_api_v1_admin_templates__slug__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Batch */
+        post: operations["create_batch_api_v1_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Batch */
+        get: operations["get_batch_api_v1_batches__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -257,6 +361,107 @@ export interface components {
             size_bytes: number | null;
             /** Url */
             url: string | null;
+        };
+        /** BatchIn */
+        BatchIn: {
+            /** Asset Ids */
+            asset_ids: string[];
+            document: components["schemas"]["Document"];
+            /** Presets */
+            presets: ("instagram_square" | "instagram_portrait" | "story" | "telegram" | "marketplace_white")[];
+            /**
+             * Price
+             * @default
+             */
+            price: string;
+        };
+        /** BatchItemOut */
+        BatchItemOut: {
+            /** Position */
+            position: number;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Outputs */
+            outputs: components["schemas"]["BatchOutput"][];
+        };
+        /** BatchOut */
+        BatchOut: {
+            /** Job Id */
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Progress */
+            progress: number;
+            /** Error */
+            error: string | null;
+            /** Credits Reserved */
+            credits_reserved: number;
+            /** Items */
+            items: components["schemas"]["BatchItemOut"][];
+            /** Zip Url */
+            zip_url: string | null;
+        };
+        /** BatchOutput */
+        BatchOutput: {
+            /** Preset */
+            preset: string;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /** BrandKitIn */
+        BrandKitIn: {
+            /** Shop Name */
+            shop_name?: string | null;
+            /** Telegram Handle */
+            telegram_handle?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Colors */
+            colors?: string[];
+            /** Font Family */
+            font_family?: string | null;
+            /** Logo Asset Id */
+            logo_asset_id?: string | null;
+            /**
+             * Auto Apply
+             * @default true
+             */
+            auto_apply: boolean;
+        };
+        /** BrandKitOut */
+        BrandKitOut: {
+            /** Shop Name */
+            shop_name: string | null;
+            /** Telegram Handle */
+            telegram_handle: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Colors */
+            colors: string[];
+            /** Font Family */
+            font_family: string | null;
+            /** Auto Apply */
+            auto_apply: boolean;
+            logo: components["schemas"]["BrandLogo"] | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** BrandLogo */
+        BrandLogo: {
+            /** Asset Id */
+            asset_id: string;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
         };
         /** CreditsOut */
         CreditsOut: {
@@ -300,10 +505,53 @@ export interface components {
             /** Credits */
             credits: number;
         };
+        /** Document */
+        Document: {
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Aspect
+             * @default 4:5
+             */
+            aspect: string;
+            /** Background */
+            background: components["schemas"]["SolidBackground"] | components["schemas"]["LinearBackground"] | components["schemas"]["RadialBackground"] | components["schemas"]["ImageBackground"] | components["schemas"]["SceneBackground"];
+            /** Layers */
+            layers?: (components["schemas"]["ProductLayer"] | components["schemas"]["TextLayer"] | components["schemas"]["LogoLayer"])[];
+            /** Defaults */
+            defaults?: {
+                [key: string]: string;
+            };
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImageBackground */
+        ImageBackground: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "image";
+            image: components["schemas"]["ImageRef"];
+        };
+        /** ImageRef */
+        ImageRef: {
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Local */
+            local?: string | null;
+            /** Brand */
+            brand?: "logo" | null;
+            /** Placeholder */
+            placeholder?: "product" | null;
         };
         /** JobOut */
         JobOut: {
@@ -340,6 +588,46 @@ export interface components {
              */
             created_at: string;
         };
+        /** LinearBackground */
+        LinearBackground: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "linear";
+            /** Colors */
+            colors: string[];
+            /**
+             * Angle
+             * @default 90
+             */
+            angle: number;
+        };
+        /** LogoLayer */
+        LogoLayer: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "logo";
+            image: components["schemas"]["ImageRef"];
+            /**
+             * Width
+             * @default 0.18
+             */
+            width: number;
+        };
         /** MeOut */
         MeOut: {
             /** User Id */
@@ -361,6 +649,64 @@ export interface components {
             name: {
                 [key: string]: string;
             };
+        };
+        /** ProductLayer */
+        ProductLayer: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "product";
+            image: components["schemas"]["ImageRef"];
+            /** Width */
+            width: number;
+            /**
+             * Shadow
+             * @default contact
+             * @enum {string}
+             */
+            shadow: "none" | "contact" | "soft";
+        };
+        /** RadialBackground */
+        RadialBackground: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "radial";
+            /** Colors */
+            colors: string[];
+        };
+        /**
+         * SceneBackground
+         * @description An AI scene still to be generated (batch jobs): replaced by an image background before rendering.
+         */
+        SceneBackground: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scene";
+            /** Preset */
+            preset?: string | null;
+            /** Prompt */
+            prompt?: string | null;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
         };
         /** SceneIn */
         SceneIn: {
@@ -385,6 +731,124 @@ export interface components {
              * @default 0
              */
             seed: number;
+        };
+        /** SolidBackground */
+        SolidBackground: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "solid";
+            /** Colors */
+            colors: string[];
+        };
+        /**
+         * TemplateIn
+         * @description A template as written in a seed file or sent to the admin API.
+         */
+        TemplateIn: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /** Category */
+            category: string;
+            document: components["schemas"]["Document"];
+            /** Suggested Scene */
+            suggested_scene?: string | null;
+            /**
+             * Is Premium
+             * @default false
+             */
+            is_premium: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** TemplateList */
+        TemplateList: {
+            /** Revision */
+            revision: number;
+            /** Templates */
+            templates: components["schemas"]["TemplateOut"][];
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /** Category */
+            category: string;
+            /** Document */
+            document: {
+                [key: string]: unknown;
+            };
+            /** Suggested Scene */
+            suggested_scene: string | null;
+            /** Is Premium */
+            is_premium: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Revision */
+            revision: number;
+            /** Active */
+            active: boolean;
+        };
+        /** TextLayer */
+        TextLayer: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Rotation
+             * @default 0
+             */
+            rotation: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+            /** Text */
+            text: string;
+            /**
+             * Font
+             * @default NotoSansEthiopic
+             */
+            font: string;
+            /**
+             * Bold
+             * @default true
+             */
+            bold: boolean;
+            /**
+             * Size
+             * @default 0.07
+             */
+            size: number;
+            /**
+             * Color
+             * @default #111111
+             */
+            color: string;
+            /** Background */
+            background?: string | null;
+            /**
+             * Align
+             * @default center
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
         };
         /** UploadIn */
         UploadIn: {
@@ -823,6 +1287,271 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brand_kit_api_v1_brand_kit_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_brand_kit_api_v1_brand_kit_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandKitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_templates_get: {
+        parameters: {
+            query?: {
+                since_revision?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_templates__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_template_api_v1_admin_templates__slug__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_template_api_v1_admin_templates__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_batch_api_v1_batches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_batch_api_v1_batches__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
                 };
             };
             /** @description Validation Error */

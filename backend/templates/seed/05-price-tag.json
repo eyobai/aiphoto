@@ -1,0 +1,71 @@
+{
+  "slug": "price-tag",
+  "name": {
+    "en": "Price tag in birr",
+    "am": "የዋጋ መለያ በብር"
+  },
+  "category": "price",
+  "sort_order": 5,
+  "document": {
+    "version": 1,
+    "aspect": "4:5",
+    "background": {
+      "type": "solid",
+      "colors": [
+        "#FFFFFF"
+      ]
+    },
+    "layers": [
+      {
+        "id": "product",
+        "type": "product",
+        "x": 0.5,
+        "y": 0.55,
+        "rotation": 0,
+        "width": 0.6,
+        "image": {
+          "placeholder": "product"
+        },
+        "shadow": "contact"
+      },
+      {
+        "id": "price",
+        "type": "text",
+        "x": 0.76,
+        "y": 0.79,
+        "rotation": -0.08,
+        "text": "{{price}} ብር",
+        "font": "NotoSansEthiopic",
+        "bold": true,
+        "size": 0.07,
+        "color": "#111111",
+        "align": "center",
+        "background": "#F7B801"
+      },
+      {
+        "id": "logo",
+        "type": "logo",
+        "x": 0.1,
+        "y": 0.07,
+        "rotation": 0,
+        "width": 0.14,
+        "image": {
+          "brand": "logo"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "text",
+        "x": 0.5,
+        "y": 0.94,
+        "rotation": 0,
+        "text": "{{shop_name}} · {{telegram}} · {{phone}}",
+        "font": "NotoSansEthiopic",
+        "bold": false,
+        "size": 0.032,
+        "color": "#555555",
+        "align": "center"
+      }
+    ]
+  }
+}
