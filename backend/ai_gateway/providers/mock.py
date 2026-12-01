@@ -9,6 +9,7 @@ import io
 import time
 from dataclasses import dataclass, field
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -72,7 +73,8 @@ class MockSceneGenerator:
 
 
 class MockBackgroundRemover:
-    """Treats pixels close to the corner colour as background (fine for test images on plain backdrops)."""
+    """Backdrop = border-connected pixels close to the corner colour. Only for photos on a plain
+    backdrop; enclosed holes (e.g. inside a mug handle) are kept, unlike a real segmenter."""
 
     model = "mock-cutout-v1"
 
@@ -89,7 +91,14 @@ class MockBackgroundRemover:
         arr = np.asarray(img, dtype=np.int16)
         corners = np.stack([arr[0, 0], arr[0, -1], arr[-1, 0], arr[-1, -1]]).mean(axis=0)
         dist = np.abs(arr - corners).sum(axis=2)
-        alpha = np.clip((dist - 30) * 4, 0, 255).astype(np.uint8)
+        # Only backdrop-coloured regions connected to the photo border are background, so a light
+        # label inside the product is not punched out (closer to how real segmenters behave).
+        candidate = (dist < 60).astype(np.uint8)
+        _, labels = cv2.connectedComponents(candidate, connectivity=4)
+        border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+        background = np.isin(labels, border[border != 0]) & (candidate == 1)
+        soft = np.clip((dist - 30) * 4, 0, 255)  # antialiased edge inside the background region
+        alpha = np.where(background, soft, 255).astype(np.uint8)
         out = img.copy()
         out.putalpha(Image.fromarray(alpha, "L"))
         buf = io.BytesIO()

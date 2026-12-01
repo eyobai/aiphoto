@@ -15,8 +15,8 @@ cut-out is composited on top.
 | Step | What                                            | State |
 | ---- | ----------------------------------------------- | ----- |
 | 1    | Backend skeleton, docker-compose, DB models     | done  |
-| 2    | AI gateway (mocks, then real providers)         |       |
-| 3    | Compositing pipeline + CLI                      |       |
+| 2    | AI gateway (mocks, then real providers)         | done (live calls wait on provider billing) |
+| 3    | Compositing pipeline + CLI                      | done  |
 | 4    | Flutter app: capture → cut-out → background → text → export |  |
 | 5    | Templates, batch mode, brand kit                |       |
 
@@ -74,6 +74,48 @@ All under `/api/v1`. Authenticated calls send `Authorization: Bearer <device tok
 | POST   | `/uploads/{id}/url`        | Fresh PUT URL if the old one expired mid-retry                          |
 | POST   | `/uploads/{id}/complete`   | Server checks the bytes are a real image, records size/hash, marks ready |
 | GET    | `/assets/{id}`             | Asset metadata + presigned GET URL                                      |
+
+## Compositing (`backend/app/compositing/`)
+
+Deterministic, no AI: product cut-out + background → export.
+
+1. **Trim** the cut-out to the product (transparent padding ignored).
+2. **Place**: scale to fit the preset's product box (aspect kept), then either stand it on the
+   "floor" line (AI scenes are prompted to leave an empty surface there) or centre it. The app can
+   add scale and offset (pinch / drag).
+3. **Resize** with premultiplied alpha (no dark fringes).
+4. **Edge cleanup**: semi-transparent edge pixels get the colour of nearby opaque product pixels,
+   removing the old backdrop's tint (e.g. a green halo from grass). Opaque pixels are not touched.
+5. **Shadow** (changes only the background, keeping its hue): `contact` (soft ellipse where the
+   product meets the surface) or `soft` (offset blurred silhouette for studio backdrops).
+6. **Light wrap**: a little blurred background colour on a thin outer rim so the product sits in the
+   scene. The interior is bit-exact (tested).
+7. **Export** as progressive JPEG without metadata, lowering quality if the file is over the preset's limit.
+
+| Preset               | Size        | Placement | Notes |
+| -------------------- | ----------- | --------- | ----- |
+| `instagram_square`   | 1080×1080   | floor     | Instagram / Facebook 1:1 |
+| `instagram_portrait` | 1080×1350   | floor     | Instagram / Facebook 4:5 |
+| `story`              | 1080×1920   | floor     | TikTok / Stories; product kept above the bottom ~20% covered by captions and buttons |
+| `telegram`           | 1024×1280   | floor     | Telegram re-compresses to 1280 px on the long side; exporting at that size avoids a second resample |
+| `marketplace_white`  | 2000×2000   | centre    | Pure #FFFFFF, product 85% of the frame, no shadow |
+
+Try it on a folder of photos:
+
+```bash
+cd backend
+uv run python -m cli.make_samples /tmp/samples           # synthetic test photos, if you have none
+uv run python -m cli.composite /tmp/samples /tmp/out \
+    -b white -b "gradient:#fdfbfb,#e2d1c3" -b "#1f6f5c" -b scene:wood-table \
+    --cutout auto --scene-provider mock
+# --cutout replicate and --scene-provider gemini|fal call the real (paid) providers
+```
+
+It writes one JPEG per photo × background × preset, plus `contact_sheet.jpg`. `--cutout corner` is
+an offline stand-in for photos on a plain backdrop: it keeps enclosed holes (inside a mug handle)
+filled, which the real segmenters don't.
+
+Live provider check (calls each real API once, ~$0.10): `uv run python -m cli.smoke_providers --out /tmp/smoke`.
 
 ## Data model
 
