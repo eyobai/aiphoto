@@ -57,7 +57,8 @@ class FalKontextSceneGenerator:
             )
             if status == 422 and "content" in str(e).lower():
                 raise ContentRejected(self.name, str(e)[:300]) from e
-            raise ProviderError(self.name, f"{type(e).__name__} {status or ''}".strip()) from e
+            # Keep fal's message (e.g. "Exhausted balance") so the ai_calls log says why.
+            raise ProviderError(self.name, f"{type(e).__name__} {status or ''}: {str(e)[:200]}") from e
 
         images = (result or {}).get("images") or []
         nsfw = (result or {}).get("has_nsfw_concepts") or []
