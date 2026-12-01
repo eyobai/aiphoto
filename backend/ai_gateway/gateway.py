@@ -36,7 +36,7 @@ from ai_gateway.errors import (
     ProviderTimeout,
     RateLimited,
 )
-from ai_gateway.interfaces import BackgroundRemover, SceneGenerator
+from ai_gateway.interfaces import BackgroundRemover, SceneGenerator, SpeechGenerator, TextGenerator
 from ai_gateway.types import GatewayImage, ProviderImage, SceneRequest
 from app.core.redis import hit_rate_limit
 from app.models import AiCacheEntry, AiCall, Asset, AssetKind, AssetStatus
@@ -69,6 +69,9 @@ class GatewayLimits:
     scene_per_hour: int = 30
     cutout_per_hour: int = 60
     credits_per_scene: int = 1
+    director_per_hour: int = 30
+    voice_per_hour: int = 20
+    credits_per_voice: int = 1
 
 
 def cache_key(operation: str, *, input_sha256: str, prompt: str, settings: dict[str, Any], model: str) -> str:
@@ -90,6 +93,8 @@ class AiGateway:
         background_removers: Sequence[BackgroundRemover],
         limits: GatewayLimits = GatewayLimits(),
         store: Storage | None = None,
+        text_generators: Sequence[TextGenerator] = (),
+        speech_generators: Sequence[SpeechGenerator] = (),
     ) -> None:
         self._sessions = session_factory
         self._redis = redis_client
@@ -97,6 +102,8 @@ class AiGateway:
         self.background_removers = list(background_removers)
         self.limits = limits
         self._store = store or Storage()
+        self.text_generators = list(text_generators)
+        self.speech_generators = list(speech_generators)
 
     # ------------------------------------------------------------------ scenes
 
@@ -233,6 +240,109 @@ class AiGateway:
             credits_spent=0,
         )
 
+    # ------------------------------------------------------------------- text
+
+    def generate_json(
+        self, *, user_id: uuid.UUID, prompt: str, job_id: uuid.UUID | None = None
+    ) -> dict[str, Any]:
+        """Structured LLM answer (free for the seller, rate limited). Same prompt -> cached for a day."""
+        if not self.text_generators:
+            raise AllProvidersFailed([])
+        key = "aicache:json:" + cache_key(
+            "generate_json", input_sha256="", prompt=prompt, settings={}, model=self.text_generators[0].model
+        )
+        cached = self._redis.get(key)
+        if cached:
+            self._log_call(
+                "generate_json",
+                "cache",
+                self.text_generators[0].model,
+                "cache_hit",
+                time.monotonic(),
+                0.0,
+                user_id,
+                job_id,
+            )
+            return json.loads(cached)
+        self._rate_limit(f"ai_text:{user_id}", self.limits.director_per_hour)
+
+        def attempt(gen: TextGenerator) -> ProviderImage:
+            raw = gen.generate_json(prompt, timeout=self.limits.timeout_seconds)
+            try:
+                parsed = json.loads(raw.data)
+            except ValueError as e:
+                raise ProviderError(gen.name, "answer is not valid JSON") from e
+            if not isinstance(parsed, dict):
+                raise ProviderError(gen.name, "answer is not a JSON object")
+            return replace(raw, meta={"json": parsed})
+
+        _, result = self._first_success(
+            "generate_json",
+            self.text_generators,
+            attempt,
+            lambda g: g.estimated_cost_usd(),
+            user_id=user_id,
+            job_id=job_id,
+        )
+        parsed = result.meta["json"]
+        self._redis.set(key, json.dumps(parsed, ensure_ascii=False), ex=86400)
+        return parsed
+
+    # ------------------------------------------------------------------ speech
+
+    def synthesize_speech(
+        self,
+        *,
+        user_id: uuid.UUID,
+        text: str,
+        voice: str,
+        charge_key: str,
+        job_id: uuid.UUID | None = None,
+    ) -> GatewayImage:
+        """Voice-over WAV (paid). `voice` is "female" or "male"; each provider maps it to its own voices."""
+        if not self.speech_generators:
+            raise AllProvidersFailed([])
+        primary = self.speech_generators[0]
+        key = cache_key(
+            "synthesize_speech", input_sha256="", prompt=text, settings={"voice": voice}, model=primary.model
+        )
+        if hit := self._cache_hit(key, "synthesize_speech", user_id, job_id):
+            return hit
+        self._rate_limit(f"ai_voice:{user_id}", self.limits.voice_per_hour)
+        spend_id = self._spend(user_id, self.limits.credits_per_voice, charge_key, job_id, reason="ai_voice")
+
+        def attempt(gen: SpeechGenerator) -> ProviderImage:
+            name = gen.voices[1] if voice == "male" and len(gen.voices) > 1 else gen.voices[0]
+            return gen.synthesize(text, voice=name, timeout=self.limits.timeout_seconds)
+
+        try:
+            provider, result = self._first_success(
+                "synthesize_speech",
+                self.speech_generators,
+                attempt,
+                lambda g: g.estimated_cost_usd(text),
+                user_id=user_id,
+                job_id=job_id,
+            )
+            asset = self._save_system_asset(
+                f"ai/voice/{key}.wav", AssetKind.AUDIO, result.data, "audio/wav", 0, 0
+            )
+            self._save_cache(key, "synthesize_speech", asset.id, provider, result.model)
+        except Exception:
+            self._refund(spend_id, "ai_voice_failed")
+            raise
+        return GatewayImage(
+            asset_id=str(asset.id),
+            storage_key=asset.storage_key,
+            width=0,
+            height=0,
+            provider=provider,
+            model=result.model,
+            cache_hit=False,
+            cost_usd=result.cost_usd,
+            credits_spent=self.limits.credits_per_voice,
+        )
+
     # ---------------------------------------------------------------- helpers
 
     def _first_success(
@@ -280,7 +390,14 @@ class AiGateway:
             ttl = self._redis.ttl(f"rl:{key}")
             raise RateLimited(retry_after_seconds=max(int(ttl), 1))
 
-    def _spend(self, user_id: uuid.UUID, amount: int, charge_key: str, job_id: uuid.UUID | None) -> int:
+    def _spend(
+        self,
+        user_id: uuid.UUID,
+        amount: int,
+        charge_key: str,
+        job_id: uuid.UUID | None,
+        reason: str = "ai_scene",
+    ) -> int:
         """Idempotent per charge_key. If an earlier spend under this key was refunded (the attempt
         failed), a new attempt is a new charge, so a retry never yields a free image."""
         with self._sessions() as db:
@@ -294,7 +411,7 @@ class AiGateway:
                     db,
                     user_id,
                     amount,
-                    reason="ai_scene",
+                    reason=reason,
                     idempotency_key=key,
                     ref=credits.Ref("job", str(job_id)) if job_id else None,
                 )

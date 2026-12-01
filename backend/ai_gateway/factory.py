@@ -6,8 +6,13 @@ from functools import lru_cache
 
 from ai_gateway.errors import NotConfigured
 from ai_gateway.gateway import AiGateway, GatewayLimits
-from ai_gateway.interfaces import BackgroundRemover, SceneGenerator
-from ai_gateway.providers.mock import MockBackgroundRemover, MockSceneGenerator
+from ai_gateway.interfaces import BackgroundRemover, SceneGenerator, SpeechGenerator, TextGenerator
+from ai_gateway.providers.mock import (
+    MockBackgroundRemover,
+    MockSceneGenerator,
+    MockSpeechGenerator,
+    MockTextGenerator,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.redis import get_redis
@@ -54,14 +59,34 @@ def build_providers(settings: Settings) -> tuple[list[SceneGenerator], list[Back
     return generators, removers
 
 
+def build_media_providers(settings: Settings) -> tuple[list[TextGenerator], list[SpeechGenerator]]:
+    """Video director (text) and voice-over (speech) providers."""
+    if settings.ai_use_mock_providers:
+        return [MockTextGenerator()], [MockSpeechGenerator()]
+    from ai_gateway.providers.gemini_text import GeminiSpeechGenerator, GeminiTextGenerator
+
+    key = settings.gemini_api_key.get_secret_value()
+    texts: list[TextGenerator] = []
+    speech: list[SpeechGenerator] = []
+    try:
+        texts.append(GeminiTextGenerator(key, settings.gemini_text_model))
+        speech.append(GeminiSpeechGenerator(key, settings.gemini_tts_model))
+    except NotConfigured as e:
+        log.warning("AI provider disabled: %s", e)
+    return texts, speech
+
+
 def build_gateway(settings: Settings | None = None) -> AiGateway:
     settings = settings or get_settings()
     generators, removers = build_providers(settings)
+    texts, speech = build_media_providers(settings)
     return AiGateway(
         session_factory=get_session_factory(),
         redis_client=get_redis(),
         scene_generators=generators,
         background_removers=removers,
+        text_generators=texts,
+        speech_generators=speech,
         limits=GatewayLimits(
             timeout_seconds=settings.ai_provider_timeout_seconds,
             scene_per_hour=settings.ai_scene_rate_limit_per_hour,

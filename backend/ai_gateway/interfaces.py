@@ -30,3 +30,28 @@ class SceneGenerator(Protocol):
         ...
 
     def estimated_cost_usd(self, request: SceneRequest) -> float: ...
+
+
+@runtime_checkable
+class TextGenerator(Protocol):
+    """Small structured-output LLM calls (the video "AI director"). Returns UTF-8 JSON bytes."""
+
+    name: str
+    model: str
+
+    def generate_json(self, prompt: str, *, timeout: float) -> ProviderImage: ...
+
+    def estimated_cost_usd(self) -> float: ...
+
+
+@runtime_checkable
+class SpeechGenerator(Protocol):
+    """Text to speech. Returns a WAV (mono PCM)."""
+
+    name: str
+    model: str
+    voices: tuple[str, ...]
+
+    def synthesize(self, text: str, *, voice: str, timeout: float) -> ProviderImage: ...
+
+    def estimated_cost_usd(self, text: str) -> float: ...

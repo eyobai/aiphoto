@@ -82,6 +82,23 @@ def credits_needed(doc: Document, presets: list[str]) -> int:
     return len(scene_aspects(presets)) * get_settings().credits_per_ai_scene
 
 
+def load_brand(db: Session, store: Storage, user_id: uuid.UUID) -> tuple[Brand, dict[str, Image.Image]]:
+    """The seller's brand kit as template values, plus the decoded logo keyed by its ImageRef key."""
+    kit = db.get(BrandKit, user_id)
+    if kit is None:
+        return Brand(), {}
+    logo_ref = None
+    images: dict[str, Image.Image] = {}
+    if kit.logo_asset_id and (asset := db.get(Asset, kit.logo_asset_id)) is not None:
+        logo_ref = ImageRef(asset_id=str(asset.id))
+        images[logo_ref.key] = Image.open(io.BytesIO(store.get_bytes(asset.storage_key))).convert("RGBA")
+    brand = Brand(
+        shop_name=kit.shop_name or "", telegram=kit.telegram_handle or "", phone=kit.phone or "",
+        colors=list(kit.colors), logo=logo_ref,
+    )  # fmt: skip
+    return brand, images
+
+
 @dataclass
 class BatchRunner:
     db: Session
@@ -130,21 +147,7 @@ class BatchRunner:
     # ------------------------------------------------------------------------------------
 
     def _brand(self, user_id: uuid.UUID) -> tuple[Brand, dict[str, Image.Image]]:
-        kit = self.db.get(BrandKit, user_id)
-        if kit is None:
-            return Brand(), {}
-        logo_ref = None
-        images: dict[str, Image.Image] = {}
-        if kit.logo_asset_id and (asset := self.db.get(Asset, kit.logo_asset_id)) is not None:
-            logo_ref = ImageRef(asset_id=str(asset.id))
-            images[logo_ref.key] = Image.open(io.BytesIO(self.store.get_bytes(asset.storage_key))).convert(
-                "RGBA"
-            )
-        brand = Brand(
-            shop_name=kit.shop_name or "", telegram=kit.telegram_handle or "", phone=kit.phone or "",
-            colors=list(kit.colors), logo=logo_ref,
-        )  # fmt: skip
-        return brand, images
+        return load_brand(self.db, self.store, user_id)
 
     def _backgrounds(
         self, job: Job, doc: Document, presets: list[str], images: dict[str, Image.Image]

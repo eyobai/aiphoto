@@ -15,7 +15,8 @@ class AssetKind(enum.StrEnum):
     MASK = "mask"  # single-channel alpha mask
     BACKGROUND = "background"  # AI-generated or uploaded background
     LOGO = "logo"
-    EXPORT = "export"  # final rendered image
+    EXPORT = "export"  # final rendered image or video
+    AUDIO = "audio"  # AI voice-over
     THUMBNAIL = "thumbnail"
 
 

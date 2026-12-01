@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     # AI providers (used from step 2)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_image_model: str = "gemini-nano-banana-2.1"
+    gemini_text_model: str = "gemini-3.5-flash-lite"  # video director
+    gemini_tts_model: str = "gemini-3.8-flash-lite-tts"  # voice-overs (Amharic and English)
     fal_key: SecretStr = SecretStr("")
     fal_kontext_endpoint: str = "fal-ai/flux-pro/kontext/text-to-image"
     replicate_api_token: SecretStr = SecretStr("")

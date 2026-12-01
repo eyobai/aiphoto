@@ -1,7 +1,7 @@
 FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
-# libraqm: correct text layout for Ge'ez/Amharic in Pillow renders
-RUN apt-get update && apt-get install -y --no-install-recommends libraqm0 && rm -rf /var/lib/apt/lists/*
+# libraqm: correct text layout for Ge'ez/Amharic in Pillow renders; ffmpeg: video ads
+RUN apt-get update && apt-get install -y --no-install-recommends libraqm0 ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./

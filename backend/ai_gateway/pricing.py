@@ -9,3 +9,8 @@ GEMINI_IMAGE_USD = {"1K": 0.045, "2K": 0.0504}  # upper end of the reported 1K r
 FAL_KONTEXT_PRO_USD = 0.04
 REPLICATE_BIREFNET_USD = 0.003  # ~3 s on L40S
 MOCK_USD = 0.0
+
+# Video director and voice-over. Estimates only: Google's pricing page could not be read from the build
+# environment, so these are placeholders to be checked before launch (the ai_calls log uses them).
+GEMINI_TEXT_LITE_USD_PER_CALL = 0.0005  # ~2k tokens in, ~1.5k out on a flash-lite model
+GEMINI_TTS_USD_PER_CHAR = 0.00002  # ~ $0.002 for a 100-character voice-over line

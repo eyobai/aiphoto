@@ -104,3 +104,49 @@ class MockBackgroundRemover:
         buf = io.BytesIO()
         out.save(buf, "PNG")
         return ProviderImage(buf.getvalue(), "image/png", self.model, MOCK_USD)
+
+
+class MockTextGenerator:
+    """Returns a scripted JSON answer (default: no angles, so the director falls back to its own rules)."""
+
+    model = "mock-text-v1"
+
+    def __init__(
+        self, name: str = "mock_text", answer: str = '{"angles": []}', behaviour: MockBehaviour | None = None
+    ):
+        self.name = name
+        self.answer = answer
+        self.behaviour = behaviour or MockBehaviour()
+        self.prompts: list[str] = []
+
+    def estimated_cost_usd(self) -> float:
+        return MOCK_USD
+
+    def generate_json(self, prompt: str, *, timeout: float) -> ProviderImage:
+        self.behaviour.run(self.name, timeout)
+        self.prompts.append(prompt)
+        return ProviderImage(self.answer.encode(), "application/json", self.model, MOCK_USD)
+
+
+class MockSpeechGenerator:
+    """A soft tone as long as the text would take to read (~14 characters per second)."""
+
+    model = "mock-tts-v1"
+    voices = ("Kore", "Charon")
+
+    def __init__(self, name: str = "mock_tts", behaviour: MockBehaviour | None = None):
+        self.name = name
+        self.behaviour = behaviour or MockBehaviour()
+
+    def estimated_cost_usd(self, text: str) -> float:
+        return MOCK_USD
+
+    def synthesize(self, text: str, *, voice: str, timeout: float) -> ProviderImage:
+        from ai_gateway.audio import ensure_wav
+
+        self.behaviour.run(self.name, timeout)
+        rate = 24000
+        seconds = max(0.6, len(text) / 14)
+        t = np.arange(int(rate * seconds)) / rate
+        tone = (np.sin(2 * np.pi * (180 if voice == "Charon" else 260) * t) * 0.15 * 32767).astype("<i2")
+        return ProviderImage(ensure_wav(tone.tobytes(), rate), "audio/wav", self.model, MOCK_USD)

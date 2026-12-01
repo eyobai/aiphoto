@@ -16,6 +16,7 @@ class JobType(enum.StrEnum):
     SCENE = "scene"  # AI background + composite
     RENDER = "render"  # server render of a layer document
     BATCH = "batch"  # same template/background on up to 20 photos
+    VIDEO = "video"  # short product video ad
 
 
 class JobStatus(enum.StrEnum):
